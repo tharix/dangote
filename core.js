@@ -141,7 +141,7 @@
       ? Object.entries(phaseCurrents).filter(([, value]) => value > cable.capacity * derating).map(([name]) => `${name} exceeds adjusted cable capacity`)
       : [];
     return {
-      valid: true,
+      valid: true, 
       connected,
       demand,
       current,
