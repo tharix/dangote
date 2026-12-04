@@ -49,6 +49,65 @@ syntax checks.
 Runtime libraries are vendored under `assets/vendor/`. The application does not require a network connection after checkout.
 The dashboard summarizes projects, lesson progress, troubleshooting, and BOQ lines saved in the current browser; it does not display fabricated organization-wide activity.
 
+## Experimental AI fault diagnosis
+
+The Fault Diagnosis AI module uses the optional local FastAPI service in `ml-service/`. Start it from the repository root with Python and the service dependencies installed:
+
+```powershell
+python -m pip install -r ml-service/requirements.txt
+python -m uvicorn app.main:app --app-dir ml-service --host 127.0.0.1 --port 8001
+```
+
+Open the app and choose **Fault Diagnosis AI**. The browser sends all four sensor channels (current, voltage, vibration, and temperature) only to the local service at `127.0.0.1:8001` or `localhost:8001`. The bundled Random Forest model and its training examples use synthetic data; reported confidence, anomaly score, and feature importance are not validated industrial findings. Do not use this prototype to make operating, maintenance, protection, or safety decisions. Deployment for industrial use requires representative, labeled field data, sensor-specific sampling and calibration, independent validation, and review by qualified personnel.
+
+### Field-data readiness
+
+The current `ml-service/retrain.py` generates synthetic examples; it does not train on or validate industrial measurements. Synthetic training now generates each channel at its declared sampling rate and shares feature extraction with inference. Do not interpret its random holdout metrics as field performance. Before extending training to field data, collect authorized, de-identified recordings with confirmed labels, machine/run identifiers, operating and load conditions, sensor units, calibration status, and sampling rates for each channel. Keep windows from the same machine and acquisition run in one split to prevent train/test leakage, and have qualified domain experts define the label taxonomy and independently review validation results. No representative labeled field dataset has been supplied, so industrial model validation and retraining remain blocked.
+
+## AI-assisted learning content
+
+The Lessons module includes an instructor content studio that drafts objectives, key concepts, simulator-based activities, and a quiz from source notes the instructor supplies. It uses the same local `ml-service`; the content endpoint is disabled until an OpenAI-compatible chat-completions provider and model are configured on the service host. Set the values in the service process environment (do not put provider keys in browser code or commit them):
+
+```powershell
+$env:AI_API_BASE_URL = "https://your-provider.example/v1"
+$env:AI_API_KEY = "your-secret-key"
+$env:AI_MODEL = "your-configured-model"
+python -m uvicorn app.main:app --app-dir ml-service --host 127.0.0.1 --port 8001
+```
+
+For a local Windows setup with Ollama, install Ollama, start its app, and pull a model:
+
+```powershell
+winget install --id Ollama.Ollama -e
+ollama pull qwen3:4b
+ollama list
+$env:AI_API_BASE_URL = "http://127.0.0.1:11434/v1"
+$env:AI_MODEL = "qwen3:4b"
+python -m pip install -r ml-service\requirements.txt
+python -m uvicorn app.main:app --app-dir ml-service --host 127.0.0.1 --port 8001
+```
+
+Ollama must remain running in the background. The project service settings above apply only to that PowerShell process; set them again after opening a new terminal. No provider API key is required for local Ollama. On this CPU-only test machine, a complete draft took about four minutes; allow several minutes for local inference.
+
+The provider must support the OpenAI-compatible `/chat/completions` endpoint and JSON response mode. Local providers can use a loopback HTTP URL; remote providers must use HTTPS. The browser sends the selected topic, learning area, level, and instructor-entered source notes to the local service, which forwards those values to the configured provider. Do not submit learner records or confidential material.
+
+### Optional local course reference library
+
+The instructor can opt into passages retrieved from a local index. Build it explicitly from the OneDrive course folders; indexing is not performed at service startup:
+
+```powershell
+$env:DA_ADV_REFERENCE_DIR = "C:\Users\Muhammed.Tunde\OneDrive - Dangote Industries Limited\D-VDM_academy\DA_adv"
+$env:EE_NOTES_REFERENCE_DIR = "C:\Users\Muhammed.Tunde\OneDrive - Dangote Industries Limited\e_&_e-notes"
+$env:COURSE_REFERENCE_INDEX = Join-Path $PWD "ml-service\data\course_sources.sqlite"
+python ml-service\app\course_library.py --source-dir $env:DA_ADV_REFERENCE_DIR --source-dir $env:EE_NOTES_REFERENCE_DIR --index-path $env:COURSE_REFERENCE_INDEX
+```
+
+The indexer accepts multiple source folders and extracts text from PDF, DOCX, PPTX/PPTM, XLSX, and HTML files (up to 100 MB each). It does not OCR scans or index images, video, audio, legacy binary PowerPoint, or other unsupported formats. Encrypted, oversized, malformed, and textless files are reported and skipped. Citations are prefixed with the source-folder name (for example `DA_adv/...` or `e_&_e-notes/...`) and include a page, slide, sheet, or section/paragraph locator. Catalog and cover files stay in the local index but are not offered as lesson sources. The SQLite index is local, ignored by Git, and can be rebuilt after course materials change. The instructor-content checkbox retrieves up to the available source-note slots for the requested topic; duplicate passages are collapsed.
+
+Indexed course passages are sent to the configured model only when its base URL is loopback (`localhost`, `127.0.0.1`, or `::1`), such as local Ollama. Requests that combine indexed passages with a hosted provider are rejected before contacting that provider. Manually entered source notes continue to follow the configured provider path. Review retrieved passages and generated citations against the original course file before approving a pack.
+
+Generated packs remain editable drafts until an instructor reviews, corrects, and approves them. Approval requires explicit confirmation that lesson claims/citations and each quiz answer, explanation, and single-correct-answer choice were checked against the supplied sources. This workflow reminder does not independently verify model claims. Approval adds packs to Lessons on that browser only; full-device backups include approved packs, and training-review exports include quiz results. The app does not publish to other devices or provide server-side role authorization. Model output may be incomplete or incorrect: instructors must verify every claim and citation against current authoritative source material before use. This feature does not browse or independently verify sources, and generated activities are limited to conceptual, simulator-based, or supervised low-voltage learning. Do not use generated material as field-work, installation, maintenance, or safety instructions.
+
 ## Circuit builder
 
 The circuit builder supports AC mains, 12 V batteries, and a 5 V bench-supply model; MCB/RCD/fuse protection; isolators, switches, timers, relays and contactors; junctions and transformer symbols; and lamp, socket, motor, resistor, capacitor, diode, LED, and transistor parts. Enable **Connect components**, choose a conductor (line, phases A/B/C, neutral, or protective earth), then select the visible output and input terminals to create a wire. Adjustable component properties include resistor, capacitor, diode, LED, fuse, transformer-ratio, and motor training values; these values persist with circuit diagrams and project revisions. Junctions expose an input and two branch outputs for simple parallel circuits. Validation requires exactly one source, a connected topology, protection on the line/phase path to a load, and an earth-leakage path with an RCD when that fault is selected. An LED exercise also requires a battery or 5 V bench source and a resistor on a line-conductor path to the LED. Use **Validate circuit** to check source, protection, load, terminal wiring, conductor, and connectivity requirements. Diagrams can be saved locally, loaded, exported as JSON, and imported from JSON. Simulation reports illustrative voltage, current, power, and estimated energy for the training circuit. Existing version-1 diagrams remain importable and are upgraded when restored.

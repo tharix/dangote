@@ -1,194 +1,4 @@
 {
-  "data_config": {
-    "n_samples_per_class": 200,
-    "test_size": 0.2,
-    "val_size": 0.1,
-    "noise_level": 0.02,
-    "sampling_rate": 10000,
-    "segment_duration": 2.0,
-    "random_seed": 42
-  },
-  "model_config": {
-    "input_channels": 4,
-    "input_length": 20000,
-    "num_classes": 7,
-    "learning_rate": 0.001,
-    "batch_size": 64,
-    "epochs": 5,
-    "weight_decay": 0.0001,
-    "dropout": 0.3,
-    "patience": 10,
-    "device": "cpu"
-  },
-  "train_config": {
-    "model_type": "random_forest",
-    "use_features": true,
-    "class_weights": true,
-    "output_dir": "models",
-    "checkpoint_dir": "checkpoints",
-    "log_dir": "logs",
-    "test_size": 0.2,
-    "val_size": 0.125
-  },
-  "use_features": true,
-  "feature_dim": 120,
-  "class_names": [
-    "normal",
-    "bearing_fault",
-    "rotor_broken_bar",
-    "stator_short_circuit",
-    "overload",
-    "insulation_degradation",
-    "phase_imbalance"
-  ],
-  "val_metrics": {
-    "accuracy": 1.0,
-    "precision": 1.0,
-    "recall": 1.0,
-    "f1": 1.0,
-    "roc_auc": 1.0,
-    "confusion_matrix": [
-      [
-        20,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      [
-        0,
-        20,
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      [
-        0,
-        0,
-        20,
-        0,
-        0,
-        0,
-        0
-      ],
-      [
-        0,
-        0,
-        0,
-        20,
-        0,
-        0,
-        0
-      ],
-      [
-        0,
-        0,
-        0,
-        0,
-        20,
-        0,
-        0
-      ],
-      [
-        0,
-        0,
-        0,
-        0,
-        0,
-        20,
-        0
-      ],
-      [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        20
-      ]
-    ],
-    "classification_report": "                        precision    recall  f1-score   support\n\n                normal       1.00      1.00      1.00        20\n         bearing_fault       1.00      1.00      1.00        20\n      rotor_broken_bar       1.00      1.00      1.00        20\n  stator_short_circuit       1.00      1.00      1.00        20\n              overload       1.00      1.00      1.00        20\ninsulation_degradation       1.00      1.00      1.00        20\n       phase_imbalance       1.00      1.00      1.00        20\n\n              accuracy                           1.00       140\n             macro avg       1.00      1.00      1.00       140\n          weighted avg       1.00      1.00      1.00       140\n"
-  },
-  "test_metrics": {
-    "accuracy": 1.0,
-    "precision": 1.0,
-    "recall": 1.0,
-    "f1": 1.0,
-    "roc_auc": 1.0,
-    "confusion_matrix": [
-      [
-        40,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      [
-        0,
-        40,
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      [
-        0,
-        0,
-        40,
-        0,
-        0,
-        0,
-        0
-      ],
-      [
-        0,
-        0,
-        0,
-        40,
-        0,
-        0,
-        0
-      ],
-      [
-        0,
-        0,
-        0,
-        0,
-        40,
-        0,
-        0
-      ],
-      [
-        0,
-        0,
-        0,
-        0,
-        0,
-        40,
-        0
-      ],
-      [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        40
-      ]
-    ],
-    "classification_report": "                        precision    recall  f1-score   support\n\n                normal       1.00      1.00      1.00        40\n         bearing_fault       1.00      1.00      1.00        40\n      rotor_broken_bar       1.00      1.00      1.00        40\n  stator_short_circuit       1.00      1.00      1.00        40\n              overload       1.00      1.00      1.00        40\ninsulation_degradation       1.00      1.00      1.00        40\n       phase_imbalance       1.00      1.00      1.00        40\n\n              accuracy                           1.00       280\n             macro avg       1.00      1.00      1.00       280\n          weighted avg       1.00      1.00      1.00       280\n"
-  },
-  "model_type": "classical",
-  "history": [],
   "feature_names": [
     "current_rms",
     "current_mean",
@@ -310,5 +120,78 @@
     "temperature_stft_band_mid",
     "temperature_stft_band_high",
     "temperature_stft_temporal_concentration"
-  ]
+  ],
+  "test_metrics": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "roc_auc": 1.0,
+    "confusion_matrix": [
+      [
+        80,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        80,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        80,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        80,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        80,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        80,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        80
+      ]
+    ],
+    "classification_report": "                        precision    recall  f1-score   support\n\n                normal       1.00      1.00      1.00        80\n         bearing_fault       1.00      1.00      1.00        80\n      rotor_broken_bar       1.00      1.00      1.00        80\n  stator_short_circuit       1.00      1.00      1.00        80\n              overload       1.00      1.00      1.00        80\ninsulation_degradation       1.00      1.00      1.00        80\n       phase_imbalance       1.00      1.00      1.00        80\n\n              accuracy                           1.00       560\n             macro avg       1.00      1.00      1.00       560\n          weighted avg       1.00      1.00      1.00       560\n"
+  }
 }

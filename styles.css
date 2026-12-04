@@ -354,6 +354,35 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--re
   }
 }
 
+.ai-content-studio { display: grid; gap: 16px; margin-top: 24px; border-top: 3px solid var(--violet); }
+.ai-content-studio form { display: grid; gap: 15px; }
+.ai-content-studio textarea { width: 100%; min-height: 120px; padding: 10px 12px; resize: vertical; border: 1px solid var(--line); font-size: 13px; }
+.ai-content-studio .project-safety-note { margin: 0; }
+.ai-content-preview { display: grid; min-width: 0; gap: 15px; margin-top: 8px; padding: 18px; overflow-wrap: anywhere; border: 1px solid #e5dcff; background: #fbfaff; }
+.ai-content-preview h4, .ai-content-pack h4 { margin: 14px 0 6px; }
+.ai-content-preview p, .ai-content-pack p { color: var(--muted); line-height: 1.55; }
+.ai-content-preview ul, .ai-content-pack ul, .ai-content-pack ol { padding-left: 22px; color: var(--muted); line-height: 1.6; }
+.ai-content-preview li, .ai-content-pack li { margin: 4px 0; }
+.ai-content-review-check { display: flex; align-items: flex-start; gap: 9px; margin: 10px 0; color: var(--ink); font-size: 13px; line-height: 1.5; }
+.ai-content-review-check input { flex: 0 0 auto; margin-top: 3px; }
+.ai-content-sources { overflow-wrap: anywhere; }
+.ai-content-pack { display: grid; min-width: 0; gap: 10px; padding: 22px; overflow-wrap: anywhere; border: 1px solid var(--line); background: white; box-shadow: var(--shadow); }
+.ai-content-pack > .panel-heading { width: 100%; }
+.ai-content-pack fieldset { display: grid; min-width: 0; gap: 8px; margin: 12px 0; padding: 12px; border: 1px solid var(--line); }
+.ai-content-pack legend { padding: 0 5px; font-size: 13px; font-weight: 700; }
+.ai-content-pack fieldset label { display: flex; grid-template-columns: auto minmax(0, 1fr); align-items: flex-start; gap: 9px; padding: 8px; background: #f8fafc; font-weight: 400; line-height: 1.45; }
+.ai-content-pack fieldset input { flex: 0 0 auto; width: 17px; min-height: 17px; margin-top: 2px; accent-color: var(--blue); }
+.ai-content-quiz-feedback { padding: 12px; background: #f4f7fa; }
+.ai-content-quiz-feedback p { margin: 5px 0; }
+.ai-content-pack .ai-content-remove { justify-self: start; color: var(--red); }
+.ai-published-section { margin-top: 28px; }
+.ai-published-section .section-heading { margin-bottom: 14px; }
+.ai-published-section h3 { margin: 0; font-size: 20px; }
+@media (max-width: 760px) {
+  .ai-content-pack { padding: 16px; }
+  .ai-content-pack .panel-heading { align-items: flex-start; flex-direction: column; }
+}
+
 .quick-nav-trigger {
   display: inline-flex;
   align-items: center;

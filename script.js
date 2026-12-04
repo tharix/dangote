@@ -17,10 +17,21 @@ const moduleTitles = {
   troubleshooting: 'Fault troubleshooting simulator',
   'station-diagnostics': 'Power-station diagnostics lab',
   'electronics-lab': 'Electronics design & troubleshooting',
+  'fault-diagnosis': 'Early fault detection &amp; diagnosis AI',
   library: 'Datasheet library',
   review: 'Instructor review',
   profile: 'Offline profile'
 };
+
+const FAULT_CLASSES = [
+  'normal',
+  'bearing_fault',
+  'rotor_broken_bar',
+  'stator_short_circuit',
+  'overload',
+  'insulation_degradation',
+  'phase_imbalance'
+];
 
 let lastCalculation = null;
 let componentId = 0;
@@ -463,6 +474,7 @@ const guidedLessons = [
 const profileStorageKey = 'dangote-academy-profile';
 const profileDirectoryKey = 'dangote-academy-profiles';
 const cloudSessionStorageKey = 'dangote-academy-cloud-session';
+const aiLearningPacksStorageKey = 'dangote-academy-ai-learning-packs';
 const troubleshootingStorageKey = 'dangote-academy-troubleshooting';
 const stationDiagnosticsStorageKey = 'dangote-academy-station-diagnostics';
 const electronicsDiagnosticsStorageKey = 'dangote-academy-electronics-diagnostics';
@@ -478,6 +490,7 @@ const workspaceBackupStorageKeys = [
   singleLineStorageKey,
   'dangote-academy-standards-review',
   'dangote-academy-lessons',
+  aiLearningPacksStorageKey,
   'dangote-academy-troubleshooting',
   'dangote-academy-station-diagnostics',
   'dangote-academy-electronics-diagnostics',
@@ -491,6 +504,18 @@ const $$ = (selector, parent = document) => [...parent.querySelectorAll(selector
 const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
 }[character]));
+
+function getLocalMlServiceUrl() {
+  const urlInput = $('#diagnosis-service-url');
+  const url = new URL(urlInput?.value.trim() || 'http://127.0.0.1:8001');
+  if (url.protocol !== 'http:' ||
+    !['127.0.0.1', 'localhost'].includes(url.hostname) ||
+    url.port !== '8001' || url.username || url.password ||
+    url.pathname !== '/' || url.search || url.hash) {
+    throw new Error('Use the local AI service at http://127.0.0.1:8001 or http://localhost:8001.');
+  }
+  return url.origin;
+}
 
 function showToast(message) {
   const toast = $('#toast');
@@ -3069,6 +3094,13 @@ function validateWorkspaceBackup(backup) {
       throw new Error('Workspace verification practice checklist is invalid.');
     }
   }
+  if (backup.storage[aiLearningPacksStorageKey] !== undefined) {
+    const packs = JSON.parse(backup.storage[aiLearningPacksStorageKey]);
+    if (!Array.isArray(packs) || packs.length > 20) {
+      throw new Error('Workspace AI learning packs are invalid.');
+    }
+    packs.forEach(validateAiLearningPack);
+  }
   const projects = backup.storage['dangote-academy-projects'];
   if (projects !== undefined) {
     const parsedProjects = JSON.parse(projects);
@@ -4319,6 +4351,7 @@ function renderLessons() {
     return `<article class="lesson-card ${completed ? 'completed' : ''} ${recommended ? 'recommended' : ''}"><div><span class="eyebrow">${recommended ? 'Next up' : 'Exercise'}</span><h3>${escapeHtml(lesson.title)}</h3><p>${escapeHtml(lesson.objective)}</p><small><strong>Hint:</strong> ${escapeHtml(lesson.hint)}</small></div><button class="secondary-button lesson-check" data-lesson="${lesson.id}">${completed ? 'Completed' : 'Check exercise'}</button></article>`;
   }).join('');
   $('#lesson-score').textContent = guidedLessons.filter(lesson => progress[lesson.id]).length;
+  renderPublishedAiContent();
   renderStudentProgressSummary();
 }
 
@@ -4337,10 +4370,507 @@ function checkLesson(id) {
   showToast('Exercise completed and saved offline.');
 }
 
+function validateAiLearningPack(record) {
+  const content = record?.content;
+  const sources = record?.sources;
+  const isText = value => typeof value === 'string' && value.trim().length > 0;
+  const isList = (value, min, max) => Array.isArray(value) && value.length >= min &&
+    value.length <= max && value.every(isText);
+  if (!record || typeof record.id !== 'string' || !isText(record.reviewedAt) ||
+    !isText(record.reviewedBy) || !Array.isArray(sources) || sources.length < 1 ||
+    sources.length > 8 || !sources.every(isText) || !content ||
+    !isText(content.title) || !isText(content.summary) ||
+    !Array.isArray(content.source_numbers) || !content.source_numbers.length ||
+    content.source_numbers.some(number => !Number.isInteger(number) || number < 1 || number > sources.length) ||
+    !isList(content.objectives, 2, 5) || !isList(content.key_concepts, 3, 8) ||
+    !isList(content.verification_notes, 1, 6) ||
+    !Array.isArray(content.activities) || content.activities.length < 2 ||
+    content.activities.length > 4 || !Array.isArray(content.questions) ||
+    content.questions.length < 4 || content.questions.length > 6) {
+    throw new Error('A saved AI learning pack has an invalid format.');
+  }
+  const hasValidSources = numbers => Array.isArray(numbers) && numbers.length > 0 &&
+    numbers.every(number => Number.isInteger(number) && number >= 1 && number <= sources.length);
+  for (const activity of content.activities) {
+    if (!isText(activity.title) || !isText(activity.purpose) ||
+      !isList(activity.instructions, 2, 6) || !isText(activity.expected_evidence) ||
+      !hasValidSources(activity.source_numbers)) {
+      throw new Error('A saved AI activity or its source citations are invalid.');
+    }
+  }
+  for (const question of content.questions) {
+    if (!isText(question.question) || !isList(question.options, 4, 4) ||
+      !Number.isInteger(question.correct_option) || question.correct_option < 0 ||
+      question.correct_option >= question.options.length || !isText(question.explanation) ||
+      !hasValidSources(question.source_numbers)) {
+      throw new Error('A saved AI quiz question or its source citations are invalid.');
+    }
+  }
+  if (record.quizProgress !== null && record.quizProgress !== undefined &&
+    (!Number.isInteger(record.quizProgress.score) || !Number.isInteger(record.quizProgress.total) ||
+      !Number.isInteger(record.quizProgress.attempts) || record.quizProgress.score < 0 ||
+      record.quizProgress.score > record.quizProgress.total ||
+      record.quizProgress.total !== content.questions.length || record.quizProgress.attempts < 1)) {
+    throw new Error('Saved AI quiz progress is invalid.');
+  }
+  return record;
+}
+
+function getAiLearningPacks() {
+  const raw = localStorage.getItem(aiLearningPacksStorageKey);
+  if (raw === null) return [];
+  const packs = JSON.parse(raw);
+  if (!Array.isArray(packs) || packs.length > 20) {
+    throw new Error('The saved AI learning library has an invalid format.');
+  }
+  packs.forEach(validateAiLearningPack);
+  return packs;
+}
+
+function appendContentList(parent, headingText, entries, ordered = false) {
+  const heading = document.createElement('h4');
+  heading.textContent = headingText;
+  const list = document.createElement(ordered ? 'ol' : 'ul');
+  entries.forEach(entry => {
+    const item = document.createElement('li');
+    item.textContent = entry;
+    list.append(item);
+  });
+  parent.append(heading, list);
+}
+
+function appendSourceNumbers(parent, numbers) {
+  const note = document.createElement('small');
+  note.className = 'ai-content-sources';
+  note.textContent = `Sources: ${numbers.join(', ')}`;
+  parent.append(note);
+}
+
+function appendAiPackContent(parent, content, sources, showAnswers) {
+  if (showAnswers) {
+    const reviewNotice = document.createElement('p');
+    reviewNotice.className = 'project-safety-note';
+    reviewNotice.textContent = 'AI output is a draft. Verify each claim and citation against the supplied sources, and check that every quiz question has exactly one defensible answer before approval.';
+    parent.append(reviewNotice);
+    const contentReview = document.createElement('label');
+    contentReview.className = 'ai-content-review-check';
+    const contentCheckbox = document.createElement('input');
+    contentCheckbox.type = 'checkbox';
+    contentCheckbox.dataset.aiReviewCheck = 'content';
+    const contentLabel = document.createElement('span');
+    contentLabel.textContent = 'I checked the lesson claims and citations against the supplied source notes.';
+    contentReview.append(contentCheckbox, contentLabel);
+    parent.append(contentReview);
+  }
+  const summary = document.createElement('p');
+  summary.textContent = content.summary;
+  parent.append(summary);
+  appendContentList(parent, 'Learning objectives', content.objectives);
+  appendContentList(parent, 'Key concepts', content.key_concepts);
+  appendSourceNumbers(parent, content.source_numbers);
+
+  const activityHeading = document.createElement('h4');
+  activityHeading.textContent = 'Learning activities';
+  parent.append(activityHeading);
+  content.activities.forEach((activity, index) => {
+    const section = document.createElement('section');
+    const title = document.createElement('h4');
+    const purpose = document.createElement('p');
+    title.textContent = `Activity ${index + 1}: ${activity.title}`;
+    purpose.textContent = activity.purpose;
+    section.append(title, purpose);
+    appendContentList(section, 'Instructions', activity.instructions, true);
+    const evidence = document.createElement('p');
+    evidence.textContent = `Expected learning evidence: ${activity.expected_evidence}`;
+    section.append(evidence);
+    appendSourceNumbers(section, activity.source_numbers);
+    parent.append(section);
+  });
+
+  if (showAnswers) {
+    const quizHeading = document.createElement('h4');
+    quizHeading.textContent = 'Quiz answer key for instructor review';
+    parent.append(quizHeading);
+    content.questions.forEach((question, index) => {
+      const section = document.createElement('section');
+      const prompt = document.createElement('p');
+      prompt.textContent = `${index + 1}. ${question.question}`;
+      const choices = question.options.map((option, optionIndex) =>
+        optionIndex === question.correct_option ? `Correct: ${option}` : option);
+      section.append(prompt);
+      appendContentList(section, 'Answer options', choices);
+      const explanation = document.createElement('p');
+      explanation.textContent = question.explanation;
+      section.append(explanation);
+      appendSourceNumbers(section, question.source_numbers);
+      const questionReview = document.createElement('label');
+      questionReview.className = 'ai-content-review-check';
+      const questionCheckbox = document.createElement('input');
+      questionCheckbox.type = 'checkbox';
+      questionCheckbox.dataset.aiReviewCheck = `question-${index}`;
+      const questionLabel = document.createElement('span');
+      questionLabel.textContent = 'I verified the answer, explanation, citation, and that only one option is correct.';
+      questionReview.append(questionCheckbox, questionLabel);
+      section.append(questionReview);
+      parent.append(section);
+    });
+  }
+
+  appendContentList(parent, 'Instructor verification notes', content.verification_notes);
+  const sourceDetails = document.createElement('details');
+  const summaryLabel = document.createElement('summary');
+  summaryLabel.textContent = 'Supplied source notes';
+  sourceDetails.append(summaryLabel);
+  appendContentList(sourceDetails, 'Source notes', sources.map((source, index) =>
+    `${index + 1}. ${source}`));
+  parent.append(sourceDetails);
+}
+
+function renderPublishedAiContent() {
+  const container = $('#ai-content-published');
+  if (!container) return;
+  container.replaceChildren();
+  let packs;
+  try {
+    packs = getAiLearningPacks();
+  } catch (error) {
+    const message = document.createElement('p');
+    message.className = 'diagnosis-result fault';
+    message.textContent = error instanceof Error ? error.message : 'Saved learning packs could not be read.';
+    container.append(message);
+    return;
+  }
+  if (!packs.length) {
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.textContent = 'No reviewed learning packs have been added on this device.';
+    container.append(empty);
+    return;
+  }
+
+  packs.forEach(record => {
+    const card = document.createElement('article');
+    card.className = 'ai-content-pack';
+    const heading = document.createElement('div');
+    heading.className = 'panel-heading';
+    const titleGroup = document.createElement('div');
+    const label = document.createElement('p');
+    label.className = 'eyebrow';
+    label.textContent = `Reviewed by ${record.reviewedBy}`;
+    const title = document.createElement('h3');
+    title.textContent = record.content.title;
+    titleGroup.append(label, title);
+    const status = document.createElement('span');
+    status.className = 'demo-note';
+    status.textContent = 'Instructor reviewed';
+    heading.append(titleGroup, status);
+    card.append(heading);
+    appendAiPackContent(card, record.content, record.sources, false);
+
+    const quiz = document.createElement('form');
+    quiz.className = 'ai-content-quiz';
+    quiz.dataset.packId = record.id;
+    record.content.questions.forEach((question, questionIndex) => {
+      const fieldset = document.createElement('fieldset');
+      const legend = document.createElement('legend');
+      legend.textContent = `${questionIndex + 1}. ${question.question}`;
+      fieldset.append(legend);
+      question.options.forEach((option, optionIndex) => {
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = `question-${questionIndex}`;
+        input.value = String(optionIndex);
+        input.required = true;
+        const answer = document.createElement('span');
+        answer.textContent = option;
+        label.append(input, answer);
+        fieldset.append(label);
+      });
+      appendSourceNumbers(fieldset, question.source_numbers);
+      if (record.quizProgress) {
+        const explanation = document.createElement('p');
+        explanation.textContent = `Answer: ${question.options[question.correct_option]}. ${question.explanation}`;
+        fieldset.append(explanation);
+      }
+      quiz.append(fieldset);
+    });
+    const submit = document.createElement('button');
+    submit.className = 'primary-button';
+    submit.type = 'submit';
+    submit.textContent = 'Check answers';
+    const feedback = document.createElement('p');
+    feedback.className = 'ai-content-quiz-feedback';
+    feedback.setAttribute('role', 'status');
+    feedback.setAttribute('aria-live', 'polite');
+    if (record.quizProgress) {
+      feedback.textContent = `Most recent practice score: ${record.quizProgress.score}/${record.quizProgress.total}. This is practice feedback, not a competency assessment.`;
+    }
+    quiz.append(submit, feedback);
+    card.append(quiz);
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'secondary-button ai-content-remove';
+    remove.dataset.aiRemovePack = record.id;
+    remove.dataset.role = 'instructor,administrator';
+    remove.textContent = 'Remove reviewed pack from this device';
+    card.append(remove);
+    container.append(card);
+  });
+  applyRoleControls();
+}
+
+let pendingAiLearningPack = null;
+
+function renderAiLearningPackPreview(record) {
+  validateAiLearningPack({
+    ...record,
+    reviewedAt: new Date().toISOString(),
+    reviewedBy: 'Instructor preview',
+    quizProgress: null
+  });
+  $('#ai-content-preview-title').textContent = record.content.title;
+  const body = $('#ai-content-preview-body');
+  body.replaceChildren();
+  appendAiPackContent(body, record.content, record.sources, true);
+  $('#ai-content-edit-json').value = JSON.stringify(record.content, null, 2);
+  $('#ai-content-approve').disabled = true;
+  $('#ai-content-preview').hidden = false;
+}
+
+function initAiContentStudio() {
+  const form = $('#ai-content-form');
+  const status = $('#ai-content-status');
+  const preview = $('#ai-content-preview');
+  const generate = $('#ai-content-generate');
+  const editField = $('#ai-content-edit-field');
+  const editButton = $('#ai-content-edit');
+  const updateButton = $('#ai-content-update');
+  const cancelEditButton = $('#ai-content-cancel-edit');
+
+  function updateApprovalState() {
+    const checks = [...preview.querySelectorAll('[data-ai-review-check]')];
+    $('#ai-content-approve').disabled = checks.length === 0 || checks.some(check => !check.checked);
+  }
+
+  function setEditing(enabled) {
+    editField.hidden = !enabled;
+    editButton.hidden = enabled;
+    updateButton.hidden = !enabled;
+    cancelEditButton.hidden = !enabled;
+  }
+
+  preview.addEventListener('change', event => {
+    if (event.target.matches('[data-ai-review-check]')) updateApprovalState();
+  });
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!canReviewProjects()) {
+      status.textContent = 'Choose an instructor or administrator profile to draft teaching materials.';
+      return;
+    }
+    const sourceMaterial = $('#ai-content-sources').value.trim();
+    const sources = sourceMaterial.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    const includeCourseLibrary = $('#ai-content-course-library').checked;
+    if ((!sources.length && !includeCourseLibrary) || sources.length > 8) {
+      status.textContent = 'Provide source notes or enable the local course library. Use no more than 8 source notes.';
+      return;
+    }
+    generate.disabled = true;
+    pendingAiLearningPack = null;
+    preview.hidden = true;
+    status.textContent = includeCourseLibrary
+      ? 'Searching the local course library and generating a draft…'
+      : 'Generating a draft from the supplied source notes…';
+    try {
+      const response = await fetch(`${getLocalMlServiceUrl()}/generate-content`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          topic: $('#ai-content-topic').value.trim(),
+          learning_area: $('#ai-content-area').value,
+          learner_level: $('#ai-content-level').value,
+          source_material: sourceMaterial,
+          include_course_library: includeCourseLibrary
+        })
+      });
+      let result;
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error(`AI service returned an unreadable response (HTTP ${response.status}).`);
+      }
+      if (!response.ok) {
+        throw new Error(typeof result.detail === 'string'
+          ? result.detail
+          : `AI content generation failed (HTTP ${response.status}).`);
+      }
+      const returnedSources = result.sources;
+      const sourcePrefixMatches = Array.isArray(returnedSources) &&
+        JSON.stringify(returnedSources.slice(0, sources.length)) === JSON.stringify(sources);
+      if (result.status !== 'instructor_review_required' || !sourcePrefixMatches ||
+        returnedSources.length > 8 ||
+        (!includeCourseLibrary && returnedSources.length !== sources.length) ||
+        (includeCourseLibrary && returnedSources.length <= sources.length)) {
+        throw new Error('AI service returned an invalid draft or changed the supplied source notes.');
+      }
+      pendingAiLearningPack = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        content: result.pack,
+        sources: returnedSources,
+        reviewedAt: new Date().toISOString(),
+        reviewedBy: getProfile().name,
+        quizProgress: null
+      };
+      validateAiLearningPack(pendingAiLearningPack);
+      renderAiLearningPackPreview(pendingAiLearningPack);
+      status.textContent = 'Draft generated. Review the content and citations before approving it.';
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : 'AI content generation failed.';
+    } finally {
+      generate.disabled = false;
+    }
+  });
+
+  $('#ai-content-approve').addEventListener('click', () => {
+    if (!canReviewProjects() || !pendingAiLearningPack) {
+      status.textContent = 'Generate a draft and review it before publishing.';
+      return;
+    }
+    if ($('#ai-content-approve').disabled) {
+      status.textContent = 'Verify the lesson claims and every quiz answer before approving.';
+      return;
+    }
+    try {
+      const packs = getAiLearningPacks();
+      if (packs.length >= 20) throw new Error('This device can store up to 20 reviewed learning packs.');
+      pendingAiLearningPack.reviewedAt = new Date().toISOString();
+      pendingAiLearningPack.reviewedBy = getProfile().name;
+      validateAiLearningPack(pendingAiLearningPack);
+      const updated = [...packs, pendingAiLearningPack];
+      localStorage.setItem(aiLearningPacksStorageKey, JSON.stringify(updated));
+      pendingAiLearningPack = null;
+      preview.hidden = true;
+      setEditing(false);
+      status.textContent = 'Reviewed learning pack added to the lessons on this device.';
+      renderPublishedAiContent();
+      showToast('Reviewed learning pack added to the lessons.');
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : 'The reviewed pack could not be saved.';
+    }
+  });
+
+  editButton.addEventListener('click', () => {
+    if (!pendingAiLearningPack || !canReviewProjects()) return;
+    $('#ai-content-edit-json').value = JSON.stringify(pendingAiLearningPack.content, null, 2);
+    setEditing(true);
+    $('#ai-content-edit-json').focus();
+  });
+
+  updateButton.addEventListener('click', () => {
+    if (!pendingAiLearningPack || !canReviewProjects()) return;
+    try {
+      const content = JSON.parse($('#ai-content-edit-json').value);
+      const updated = { ...pendingAiLearningPack, content };
+      validateAiLearningPack(updated);
+      pendingAiLearningPack = updated;
+      renderAiLearningPackPreview(pendingAiLearningPack);
+      setEditing(false);
+      status.textContent = 'Your edits are reflected in the preview. Review citations before approving.';
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : 'Edited content is not valid JSON.';
+    }
+  });
+
+  cancelEditButton.addEventListener('click', () => {
+    if (pendingAiLearningPack) $('#ai-content-edit-json').value = JSON.stringify(pendingAiLearningPack.content, null, 2);
+    setEditing(false);
+  });
+
+  $('#ai-content-discard').addEventListener('click', () => {
+    pendingAiLearningPack = null;
+    preview.hidden = true;
+    setEditing(false);
+    status.textContent = 'Draft discarded; nothing was published.';
+  });
+
+  $('#ai-content-published').addEventListener('submit', event => {
+    const formElement = event.target.closest('.ai-content-quiz');
+    if (!formElement) return;
+    event.preventDefault();
+    let packs;
+    try {
+      packs = getAiLearningPacks();
+    } catch (error) {
+      showToast(`Saved learning packs could not be read: ${error.message}`);
+      return;
+    }
+    const record = packs.find(pack => pack.id === formElement.dataset.packId);
+    if (!record) {
+      showToast('This learning pack is no longer available.');
+      renderPublishedAiContent();
+      return;
+    }
+    const answers = new FormData(formElement);
+    const selected = record.content.questions.map((_, index) => answers.get(`question-${index}`));
+    if (selected.some(answer => answer === null)) {
+      formElement.querySelector('.ai-content-quiz-feedback').textContent = 'Answer every question before checking your work.';
+      return;
+    }
+    const score = record.content.questions.reduce((total, question, index) =>
+      total + (Number(selected[index]) === question.correct_option ? 1 : 0), 0);
+    record.quizProgress = {
+      score,
+      total: record.content.questions.length,
+      attempts: (record.quizProgress?.attempts || 0) + 1,
+      completedAt: new Date().toISOString()
+    };
+    try {
+      localStorage.setItem(aiLearningPacksStorageKey, JSON.stringify(packs));
+      renderPublishedAiContent();
+    } catch (error) {
+      showToast(`Quiz result could not be saved: ${error.message}`);
+    }
+  });
+
+  $('#ai-content-published').addEventListener('click', event => {
+    const button = event.target.closest('[data-ai-remove-pack]');
+    if (!button) return;
+    if (!canReviewProjects()) {
+      showToast('Only the instructor workflow can remove reviewed packs.');
+      return;
+    }
+    if (!window.confirm('Remove this reviewed learning pack from this device?')) return;
+    try {
+      const packs = getAiLearningPacks().filter(pack => pack.id !== button.dataset.aiRemovePack);
+      localStorage.setItem(aiLearningPacksStorageKey, JSON.stringify(packs));
+      renderPublishedAiContent();
+      showToast('Reviewed learning pack removed from this device.');
+    } catch (error) {
+      showToast(`Learning pack could not be removed: ${error.message}`);
+    }
+  });
+}
+
 function exportReview() {
+  let aiLearningPacks;
+  try {
+    aiLearningPacks = getAiLearningPacks();
+  } catch (error) {
+    showToast(`Training review could not be exported: ${error.message}`);
+    return;
+  }
   const review = {
     exportedAt: new Date().toISOString(),
     lessons: getLessonProgress(),
+    aiLearningPacks: aiLearningPacks.map(pack => ({
+      title: pack.content.title,
+      reviewedBy: pack.reviewedBy,
+      reviewedAt: pack.reviewedAt,
+      quizProgress: pack.quizProgress
+    })),
     troubleshootingScore: Number($('#troubleshooting-score').textContent),
     stationDiagnostics: getStationDiagnosticsProgress(),
     electronicsDiagnostics: getElectronicsDiagnosticsProgress(),
@@ -5254,6 +5784,7 @@ function initialise() {
   });
   $('#station-system-filter').addEventListener('change', renderStationDiagnostics);
   $('#lesson-results').addEventListener('click', event => { const button = event.target.closest('.lesson-check'); if (button) checkLesson(button.dataset.lesson); });
+  initAiContentStudio();
   $('#export-review').addEventListener('click', exportReview);
   $('#save-profile').addEventListener('click', saveProfile);
   $('#cloud-signin-form').addEventListener('submit', signInToCloud);
@@ -5296,7 +5827,181 @@ function initialise() {
   $('#validate-circuit').addEventListener('click', validateCircuit);
   $('#save-circuit').addEventListener('click', saveCircuit); $('#load-circuit').addEventListener('click', loadCircuit); $('#export-circuit').addEventListener('click', exportCircuit); $('#import-circuit').addEventListener('click', () => $('#circuit-file').click()); $('#circuit-file').addEventListener('change', importCircuit);
   calculateLoad({ preventDefault() {} }); calculateSchedule(); calculateMotorFeeder(); updateCircuitSummary(); validateCircuit(); updateCircuitHistoryControls();
+  initFaultDiagnosis();
   renderCloudWorkspace();
+}
+
+function initFaultDiagnosis() {
+  const urlInput = $('#diagnosis-service-url');
+  const checkBtn = $('#diagnosis-check-service');
+  const statusEl = $('#diagnosis-service-status');
+  const form = $('#diagnosis-form');
+  const resultEl = $('#diagnosis-result');
+  const probsEl = $('#diagnosis-probabilities');
+  const featuresEl = $('#diagnosis-top-features');
+  const classesEl = $('#diagnosis-classes');
+  const loadExample = $('#diagnosis-load-example');
+
+  if (!form) return;
+
+  const defaultClasses = FAULT_CLASSES.slice();
+  const minSamples = 8;
+  const maxSamples = 100000;
+
+  function displayClassName(value) {
+    return value.replace(/_/g, ' ').replace(/\b\w/g, match => match.toUpperCase());
+  }
+
+  function renderClasses(classes) {
+    classesEl.replaceChildren();
+    classes.forEach(cls => {
+      const li = document.createElement('li');
+      li.textContent = displayClassName(cls);
+      classesEl.append(li);
+    });
+  }
+
+  renderClasses(defaultClasses);
+
+  async function getJson(url, options) {
+    const response = await fetch(url, options);
+    if (!response.ok) throw new Error(`Service returned HTTP ${response.status}.`);
+    return response.json();
+  }
+
+  async function checkService(notifyOnFailure = false) {
+    if (!urlInput) return;
+    statusEl.textContent = 'checking…';
+    try {
+      const url = getLocalMlServiceUrl();
+      const health = await getJson(`${url}/health`);
+      if (health.model_loaded !== true) throw new Error('The diagnosis model is not loaded.');
+      const response = await getJson(`${url}/classes`);
+      if (!Array.isArray(response.classes) || response.classes.some(cls => typeof cls !== 'string')) {
+        throw new Error('The diagnosis service returned an invalid class list.');
+      }
+      renderClasses(response.classes);
+      statusEl.textContent = 'online';
+      statusEl.className = 'status-online';
+    } catch (err) {
+      statusEl.textContent = 'offline';
+      statusEl.className = 'status-offline';
+      if (notifyOnFailure) {
+        showToast(err instanceof Error ? err.message : 'Diagnosis service is unavailable.');
+      }
+    }
+  }
+
+  if (checkBtn) checkBtn.addEventListener('click', () => { checkService(true); });
+
+  function parseSamples(text, label) {
+    const tokens = text.trim().split(/[,\s]+/).filter(Boolean);
+    if (tokens.length < minSamples) {
+      throw new Error(`${label} needs at least ${minSamples} samples.`);
+    }
+    if (tokens.length > maxSamples) {
+      throw new Error(`${label} cannot exceed ${maxSamples} samples.`);
+    }
+    const samples = tokens.map(Number);
+    if (samples.some(value => !Number.isFinite(value))) {
+      throw new Error(`${label} contains a value that is not a finite number.`);
+    }
+    return samples;
+  }
+
+  function renderDiagnosis(diagnosis) {
+    if (!diagnosis || typeof diagnosis.fault_class !== 'string' ||
+      !Number.isFinite(diagnosis.confidence) || diagnosis.confidence < 0 || diagnosis.confidence > 1) {
+      throw new Error('The diagnosis service returned an invalid prediction.');
+    }
+    resultEl.textContent = `${displayClassName(diagnosis.fault_class)} · confidence ${(diagnosis.confidence * 100).toFixed(1)}% · anomaly ${diagnosis.is_anomaly ? 'yes' : 'no'}`;
+    resultEl.className = `diagnosis-result${diagnosis.is_anomaly ? ' fault' : ' ok'}`;
+
+    probsEl.replaceChildren();
+    if (diagnosis.class_probabilities && typeof diagnosis.class_probabilities === 'object') {
+      const list = document.createElement('ul');
+      Object.entries(diagnosis.class_probabilities).forEach(([cls, probability]) => {
+        if (!Number.isFinite(probability) || probability < 0 || probability > 1) return;
+        const item = document.createElement('li');
+        const name = document.createElement('span');
+        const percent = document.createElement('span');
+        name.textContent = displayClassName(cls);
+        percent.textContent = `${(probability * 100).toFixed(1)}%`;
+        item.append(name, percent);
+        list.append(item);
+      });
+      probsEl.append(list);
+    }
+
+    featuresEl.replaceChildren();
+    if (Array.isArray(diagnosis.top_features) && diagnosis.top_features.length) {
+      const heading = document.createElement('p');
+      heading.className = 'eyebrow';
+      heading.textContent = 'Most influential model features';
+      const list = document.createElement('ul');
+      diagnosis.top_features.forEach(feature => {
+        if (!Array.isArray(feature) || typeof feature[0] !== 'string' || !Number.isFinite(feature[1])) return;
+        const item = document.createElement('li');
+        item.textContent = `${feature[0]}: ${(feature[1] * 100).toFixed(1)}%`;
+        list.append(item);
+      });
+      featuresEl.append(heading, list);
+    }
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!urlInput) return;
+    try {
+      const url = getLocalMlServiceUrl();
+      const metaText = ($('#diagnosis-metadata')?.value || '').trim();
+      const metadata = metaText ? JSON.parse(metaText) : undefined;
+      if (metadata !== undefined && (!metadata || typeof metadata !== 'object' || Array.isArray(metadata))) {
+        throw new Error('Metadata must be a JSON object.');
+      }
+      const body = {
+        current: parseSamples($('#diagnosis-current').value, 'Current'),
+        voltage: parseSamples($('#diagnosis-voltage').value, 'Voltage'),
+        vibration: parseSamples($('#diagnosis-vibration').value, 'Vibration'),
+        temperature: parseSamples($('#diagnosis-temperature').value, 'Temperature')
+      };
+      if (metadata !== undefined) body.metadata = metadata;
+      resultEl.textContent = 'Diagnosing…';
+      resultEl.className = 'diagnosis-result';
+      probsEl.replaceChildren();
+      featuresEl.replaceChildren();
+      const diagnosis = await getJson(`${url}/diagnose`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      renderDiagnosis(diagnosis);
+    } catch (err) {
+      resultEl.textContent = `Diagnosis failed: ${err instanceof Error ? err.message : 'Unexpected service error.'}`;
+      resultEl.className = 'diagnosis-result fault';
+    }
+  });
+
+  if (loadExample) {
+    loadExample.addEventListener('click', () => {
+      const t = [];
+      for (let i = 0; i < 400; i++) t.push(10 * Math.sin(2 * Math.PI * 50 * i / 10000));
+      $('#diagnosis-current').value = t.join(', ');
+      const v = [];
+      for (let i = 0; i < 400; i++) v.push(230 * Math.sin(2 * Math.PI * 50 * i / 10000));
+      $('#diagnosis-voltage').value = v.join(', ');
+      const vib = [];
+      for (let i = 0; i < 400; i++) vib.push(0.5 * Math.sin(2 * Math.PI * 25 * i / 20000));
+      $('#diagnosis-vibration').value = vib.join(', ');
+      const temp = [];
+      for (let i = 0; i < 400; i++) temp.push(40 + 5 * Math.sin(2 * Math.PI * 0.1 * i / 10000));
+      $('#diagnosis-temperature').value = temp.join(', ');
+      $('#diagnosis-metadata').value = JSON.stringify({ machine: 'Motor-01', test: 'example' });
+      showToast('Example signal loaded.');
+    });
+  }
+
+  checkService();
 }
 
 document.addEventListener('DOMContentLoaded', initialise);

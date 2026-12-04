@@ -6,15 +6,15 @@
   <meta name="description" content="Dangote Electrical Academy training and engineering workspace">
   <meta name="theme-color" content="#102b43">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co http://127.0.0.1:8001 http://localhost:8001; object-src 'none'; base-uri 'self'; form-action 'self';">
   <title>Dangote Academy Electrical</title>
   <link rel="stylesheet" href="assets/vendor/fontawesome/fontawesome.min.css">
-  <link rel="stylesheet" href="styles.css?v=20261111-academy-labs1">
+  <link rel="stylesheet" href="styles.css?v=20261204-ai-review2">
   <script src="assets/vendor/jspdf/jspdf.umd.min.js" defer></script>
   <script src="assets/vendor/jspdf/jspdf.plugin.autotable.min.js" defer></script>
   <script src="supabase-config.js" defer></script>
   <script src="core.js?v=20261113-rc-cutoff1" defer></script>
-  <script src="script.js?v=20261111-academy-labs1" defer></script>
+  <script src="script.js?v=20261204-course-library1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -45,6 +45,7 @@
         <button class="nav-item" data-module="troubleshooting"><i class="fa-solid fa-screwdriver-wrench"></i><span>Troubleshooting</span></button>
         <button class="nav-item" data-module="station-diagnostics"><i class="fa-solid fa-industry"></i><span>Power Station Lab</span></button>
         <button class="nav-item" data-module="electronics-lab"><i class="fa-solid fa-microchip"></i><span>Electronics Lab</span></button>
+        <button class="nav-item" data-module="fault-diagnosis"><i class="fa-solid fa-microchip"></i><span>Fault Diagnosis AI</span></button>
         <button class="nav-item" data-module="lessons"><i class="fa-solid fa-graduation-cap"></i><span>Lessons</span></button>
         <button class="nav-item" data-module="learning-paths"><i class="fa-solid fa-route"></i><span>Learning Paths</span></button>
         <button class="nav-item" data-module="review"><i class="fa-solid fa-clipboard-check"></i><span>Instructor Review</span></button>
@@ -376,6 +377,30 @@
           <div class="troubleshooting-grid" id="electronics-diagnostic-results"></div>
         </section>
 
+        <section class="module" id="module-fault-diagnosis">
+          <div class="section-heading"><div><p class="eyebrow accent">AI fault diagnosis</p><h2>Early electrical fault detection &amp; diagnosis</h2><p class="muted">Classify industrial electrical machine faults from multi-sensor recordings using a trained Random Forest model.</p></div><span class="score-pill">Service <b id="diagnosis-service-status">offline</b></span></div>
+          <p class="installation-safety-note">Experimental training aid only. This model was trained on synthetic signals and has not been validated on industrial equipment. Predictions are not field measurements; never use them to operate, inspect, or repair live equipment.</p>
+          <div class="selector-toolbar"><label>ML service URL<input id="diagnosis-service-url" type="url" value="http://127.0.0.1:8001" placeholder="http://127.0.0.1:8001" aria-label="Fault diagnosis service URL"></label><button class="primary-button" id="diagnosis-check-service"><i class="fa-solid fa-plug"></i> Check service</button></div>
+          <div class="diagnosis-grid">
+            <article class="panel form-panel">
+              <div class="panel-heading"><div><p class="eyebrow">Multi-sensor recording</p><h3>Enter signal samples</h3></div></div>
+              <form id="diagnosis-form">
+                <div class="field-grid"><label>Current samples (comma separated, at least 8)<textarea id="diagnosis-current" rows="3" placeholder="10.1, 9.9, 10.2, ..."></textarea></label><label>Voltage samples (comma separated, at least 8)<textarea id="diagnosis-voltage" rows="3" placeholder="230.1, 229.8, ..."></textarea></label></div>
+                <div class="field-grid"><label>Vibration samples (comma separated, at least 8)<textarea id="diagnosis-vibration" rows="3" placeholder="0.5, 0.48, ..."></textarea></label><label>Temperature samples (comma separated, at least 8)<textarea id="diagnosis-temperature" rows="3" placeholder="40.2, 40.1, ..."></textarea></label></div>
+                <label>Metadata (JSON)<textarea id="diagnosis-metadata" rows="2" placeholder="{&quot;machine&quot;: &quot;Motor-01&quot;}"></textarea></label>
+                <div class="button-row feature-actions"><button class="secondary-button" type="button" id="diagnosis-load-example">Load example</button><button class="primary-button" type="submit">Run diagnosis</button></div>
+                <p class="diagnosis-result" id="diagnosis-result" role="status" aria-live="polite"></p>
+              </form>
+              <div id="diagnosis-probabilities" class="diagnosis-probabilities"></div>
+              <div id="diagnosis-top-features" class="diagnosis-top-features"></div>
+            </article>
+            <article class="panel learning-result">
+              <div class="panel-heading"><div><p class="eyebrow">Fault classes</p><h3>Supported diagnoses</h3></div></div>
+              <ul class="diagnosis-classes" id="diagnosis-classes"></ul>
+            </article>
+          </div>
+        </section>
+
         <section class="module" id="module-verification">
           <div class="section-heading"><div><p class="eyebrow accent">Guided classroom exercise</p><h2>Verification practice</h2><p class="muted">Practice documenting a supervised, simulated verification workflow and identify what evidence a competent reviewer needs.</p></div><span class="demo-note">Training record only</span></div>
           <aside class="learning-safety"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p><strong>Not a field-test procedure or compliance certificate.</strong> This checklist records learning steps only. Do not use it to inspect, test, or energize an installation. Real work requires competent persons, suitable procedures, approved instruments, and applicable local requirements.</p></aside>
@@ -461,7 +486,59 @@
           <details class="context-help"><summary>How progress is tracked</summary><p>Existing lessons and diagnostic scenarios save progress on this device. These suggested routes are navigation guides and do not award certificates or assert competency.</p></details>
         </section>
 
-        <section class="module" id="module-lessons"><div class="section-heading"><div><p class="eyebrow accent">Guided learning</p><h2>Practical circuit lessons</h2><p class="muted">Complete each exercise, review the hint, and export your progress for instructor review.</p></div><div class="button-row"><span class="score-pill">Progress <b id="lesson-score">0</b>/3</span><button class="secondary-button" id="export-review">Export review</button></div></div><div class="progress-summary panel" id="student-progress-summary"></div><div class="lesson-grid" id="lesson-results"></div></section>
+        <section class="module" id="module-lessons">
+          <div class="section-heading"><div><p class="eyebrow accent">Guided learning</p><h2>Practical circuit lessons</h2><p class="muted">Complete each exercise, review the hint, and export your progress for instructor review.</p></div><div class="button-row"><span class="score-pill">Progress <b id="lesson-score">0</b>/3</span><button class="secondary-button" id="export-review">Export review</button></div></div>
+          <div class="progress-summary panel" id="student-progress-summary"></div>
+          <div class="lesson-grid" id="lesson-results"></div>
+          <article class="panel form-panel ai-content-studio" data-role="instructor,administrator">
+            <div class="panel-heading"><div><p class="eyebrow">Instructor content studio</p><h3>Draft a source-grounded lesson pack</h3></div><span class="demo-note">Review before publishing</span></div>
+            <p class="muted">The AI creates a lesson summary, objectives, concepts, learning activities, and a quiz from the references you provide. It cannot verify the sources or guarantee accuracy; review every claim before publishing.</p>
+            <form id="ai-content-form">
+              <div class="field-grid">
+                <label for="ai-content-area">Learning area
+                  <select id="ai-content-area" required>
+                    <option value="electrical-fundamentals">Electrical fundamentals</option>
+                    <option value="installation-concepts">Installation concepts</option>
+                    <option value="electrical-machines">Electrical machines</option>
+                    <option value="electronics">Electronics</option>
+                    <option value="automation">PLC and automation</option>
+                    <option value="fault-diagnosis">Fault diagnosis</option>
+                    <option value="renewable-energy">Renewable energy</option>
+                    <option value="verification-standards">Verification and standards</option>
+                  </select>
+                </label>
+                <label for="ai-content-level">Learner level
+                  <select id="ai-content-level" required>
+                    <option value="beginner">Beginner</option>
+                    <option value="intermediate">Intermediate</option>
+                    <option value="advanced">Advanced</option>
+                  </select>
+                </label>
+              </div>
+              <label for="ai-content-topic">Topic or learning outcome
+                <input id="ai-content-topic" maxlength="180" required placeholder="For example: explain how phase imbalance affects a three-phase motor">
+              </label>
+              <label for="ai-content-sources">Trusted source notes or excerpts (one per line; include exact title, edition, page or section)
+                <textarea id="ai-content-sources" rows="6" maxlength="8000" placeholder="Optional when using the local course library. Otherwise enter one trusted source or excerpt per line."></textarea>
+              </label>
+              <label for="ai-content-course-library"><input id="ai-content-course-library" type="checkbox"> Include matching passages from the locally indexed DA_adv course library</label>
+              <p class="project-safety-note">Indexed course passages are used only with a loopback AI provider such as local Ollama; they are not sent to hosted providers. Manually entered source notes are sent to the configured provider through the local service, so do not include student records or confidential material. Generated packs stay on this device after approval. Local profile roles are workflow hints, not access control.</p>
+              <div class="button-row feature-actions"><button class="primary-button" type="submit" id="ai-content-generate">Generate draft</button><span id="ai-content-status" role="status" aria-live="polite"></span></div>
+            </form>
+            <section id="ai-content-preview" class="ai-content-preview" aria-live="polite" hidden>
+              <div class="panel-heading"><div><p class="eyebrow">Unreviewed AI draft</p><h3 id="ai-content-preview-title"></h3></div></div>
+              <div id="ai-content-preview-body"></div>
+              <label id="ai-content-edit-field" for="ai-content-edit-json" hidden>Review and edit the lesson-pack JSON
+                <textarea id="ai-content-edit-json" rows="18" spellcheck="false"></textarea>
+              </label>
+              <div class="button-row feature-actions"><button class="secondary-button" id="ai-content-edit" type="button">Edit draft</button><button class="primary-button" id="ai-content-update" type="button" hidden>Update preview</button><button class="secondary-button" id="ai-content-cancel-edit" type="button" hidden>Cancel edits</button><button class="success-button" id="ai-content-approve" type="button" disabled>Approve and add to lessons</button><button class="secondary-button" id="ai-content-discard" type="button">Discard draft</button></div>
+            </section>
+          </article>
+          <section class="ai-published-section" aria-labelledby="ai-content-published-title">
+            <div class="section-heading"><div><p class="eyebrow accent">Instructor-reviewed content</p><h3 id="ai-content-published-title">Additional learning packs</h3><p class="muted">Approved packs are stored in this browser and include source notes for learners to review.</p></div></div>
+            <div id="ai-content-published" class="lesson-grid"></div>
+          </section>
+        </section>
         <section class="module" id="module-review"><div class="section-heading"><div><p class="eyebrow accent">Team workflow</p><h2>Instructor review</h2><p class="muted">Review offline project submissions, record feedback, and track resubmissions.</p></div><span class="demo-note" id="review-summary">0 saved projects</span></div><p class="muted" id="role-control-hint"></p><div class="review-grid" id="review-projects"></div></section>
         <section class="module" id="module-profile">
           <div class="section-heading"><div><p class="eyebrow accent">Workspace identity</p><h2>Offline profile</h2><p class="muted">Set the learner or instructor identity attached to local submissions.</p></div></div>
