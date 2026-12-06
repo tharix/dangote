@@ -711,3 +711,15 @@ test('AI lab forecasts a time series, trains an MLP and saves a model snapshot',
   await expect(page.locator('#ai-saved-models li')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
+
+test('AI lab evaluates a classifier and shows accuracy, per-class report and confusion matrix', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="ai-lab"]').click();
+  await page.locator('#ai-load-demo').click();
+  await page.locator('#ai-eval-run').click();
+  await expect(page.locator('#ai-eval-result')).toContainText('Accuracy');
+  await expect(page.locator('#ai-eval-result table')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});

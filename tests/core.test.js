@@ -15,7 +15,8 @@ const {
   trainSoftmaxClassifier, predictSoftmax,
   fitGaussianModel, anomalyScore,
   movingAverageForecast, holtLinearForecast,
-  trainMlpClassifier, predictMlp
+  trainMlpClassifier, predictMlp,
+  seededShuffle, trainTestSplit, confusionMatrix, classificationReport
 } = require('../core.js');
 
 test('selects a derated cable for a single-phase load', () => {
@@ -620,4 +621,27 @@ test('trains a one-hidden-layer MLP by backprop and explains predictions', () =>
   assert.ok(Math.abs(prediction.probabilities.reduce((s, p) => s + p, 0) - 1) < 1e-6);
   assert.equal(prediction.contributions.length, 2);
   assert.equal(predictMlp(model, [1]).valid, false);
+});
+
+test('splits data deterministically into train and test sets', () => {
+  const X = [[0], [1], [2], [3], [4], [5], [6], [7]];
+  const y = [0, 0, 0, 0, 1, 1, 1, 1];
+  const a = trainTestSplit(X, y, 0.25, 42);
+  const b = trainTestSplit(X, y, 0.25, 42);
+  assert.equal(a.valid, true);
+  assert.equal(a.testCount, 2);
+  assert.deepEqual(a.testX, b.testX);
+  assert.equal(trainTestSplit([[0]], [0]).valid, false);
+});
+
+test('builds a confusion matrix and a classification report', () => {
+  const cm = confusionMatrix([0, 1, 1, 0], [0, 1, 0, 0], 2);
+  assert.deepEqual(cm.matrix, [[2, 0], [1, 1]]);
+  const report = classificationReport([0, 1, 1, 0], [0, 1, 1, 0], 2);
+  assert.equal(report.accuracy, 1);
+  assert.equal(report.macro.f1, 1);
+  assert.equal(report.perClass.length, 2);
+  const imperfect = classificationReport([0, 1, 1, 0], [0, 1, 0, 0], 2);
+  assert.ok(imperfect.accuracy < 1);
+  assert.equal(imperfect.confusion[1][0], 1);
 });

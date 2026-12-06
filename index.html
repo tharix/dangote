@@ -781,8 +781,10 @@
                 </div>
                 <label for="ai-clf-query">Query feature vector (f1, f2)<input id="ai-clf-query" type="text" value="0, 0" required></label>
                 <button class="primary-button" type="submit">Train &amp; predict</button>
+                <div class="button-row"><button class="secondary-button" id="ai-eval-run" type="button"><i class="fa-solid fa-chart-simple"></i> Evaluate (train/test)</button><button class="secondary-button" id="ai-export-card" type="button"><i class="fa-solid fa-id-card"></i> Export model card</button></div>
               </form>
               <article class="learning-result" id="ai-clf-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Add labelled rows and a query.</p></article>
+              <article class="learning-result" id="ai-eval-result" role="status" aria-live="polite"></article>
             </article>
             <article class="panel">
               <div class="panel-heading"><div><p class="eyebrow">Anomaly detection</p><h3>Gaussian anomaly score</h3></div></div>
