@@ -584,6 +584,15 @@ function initialise() {
     const speak = event.target.closest('[data-speak]');
     if (speak) speakLesson(speak.dataset.speak);
   });
+  $('#sm-add-form').addEventListener('submit', addSignalModelExample);
+  $('#signal-model-train').addEventListener('click', trainSignalModel);
+  $('#signal-model-demo').addEventListener('click', loadSignalModelDemo);
+  $('#signal-model-clear').addEventListener('click', clearSignalModel);
+  $('#signal-model-examples').addEventListener('click', removeSignalModelExample);
+  $('#sm-classify-form').addEventListener('submit', classifySignal);
+  $('#fault-challenge-list').addEventListener('click', answerFaultChallenge);
+  $('#fc-check').addEventListener('click', checkFaultChallenge);
+  $('#fc-reset').addEventListener('click', resetFaultChallenge);
   const invalidateCalculation = () => {
     invalidateLoadSizingResult();
     clearEngineeringPlot('load-sizing-plot', 'Inputs changed; recalculate to refresh the plot.');

@@ -756,6 +756,160 @@
     };
   }
 
+  const signalFeatureKeys = [
+    'current_rms', 'current_crest', 'voltage_rms', 'voltage_sag',
+    'vibration_rms', 'temperature_mean', 'temperature_spread'
+  ];
+
+  function parseSignalChannel(values, label) {
+    const tokens = (Array.isArray(values) ? values.map(String) : String(values ?? '').split(/[,\s]+/))
+      .map(token => token.trim())
+      .filter(token => token !== '');
+    if (!tokens.length || tokens.length > 100000) {
+      throw new Error(`${label} must be a non-empty list of finite numbers.`);
+    }
+    const samples = tokens.map(Number);
+    if (samples.some(value => !Number.isFinite(value))) {
+      throw new Error(`${label} contains a value that is not a finite number.`);
+    }
+    return samples;
+  }
+
+  function mean(values) {
+    return values.reduce((sum, value) => sum + value, 0) / values.length;
+  }
+
+  function rms(values) {
+    return Math.sqrt(mean(values.map(value => value * value)));
+  }
+
+  function engineerSignalFeatures(signals = {}) {
+    const current = parseSignalChannel(signals.current, 'Current');
+    const voltage = parseSignalChannel(signals.voltage, 'Voltage');
+    const vibration = parseSignalChannel(signals.vibration, 'Vibration');
+    const temperature = parseSignalChannel(signals.temperature, 'Temperature');
+    const currentRms = rms(current);
+    const voltageMean = mean(voltage);
+    const currentPeak = Math.max(...current.map(Math.abs));
+    const features = {
+      current_rms: currentRms,
+      current_crest: currentRms > 0 ? currentPeak / currentRms : 0,
+      voltage_rms: rms(voltage),
+      voltage_sag: voltageMean !== 0 ? (voltageMean - Math.min(...voltage)) / Math.abs(voltageMean) : 0,
+      vibration_rms: rms(vibration),
+      temperature_mean: mean(temperature),
+      temperature_spread: Math.max(...temperature) - Math.min(...temperature)
+    };
+    return {
+      valid: true,
+      features: Object.fromEntries(signalFeatureKeys.map(key => [key, round(features[key], 6)]))
+    };
+  }
+
+  function trainCentroidModel(examples) {
+    if (!Array.isArray(examples) || examples.length < 2) {
+      return { valid: false, message: 'Provide at least two labelled examples.' };
+    }
+    const grouped = new Map();
+    for (const example of examples) {
+      const label = example && example.label;
+      const features = example && example.features;
+      if (typeof label !== 'string' || !label.trim()) {
+        return { valid: false, message: 'Every example needs a non-empty label.' };
+      }
+      if (!features || signalFeatureKeys.some(key => !Number.isFinite(Number(features[key])))) {
+        return { valid: false, message: 'Every example needs all model features as finite numbers.' };
+      }
+      if (!grouped.has(label)) grouped.set(label, []);
+      grouped.get(label).push(Object.fromEntries(signalFeatureKeys.map(key => [key, Number(features[key])])));
+    }
+    const classes = [...grouped.keys()];
+    if (classes.length < 2) {
+      return { valid: false, message: 'Provide examples for at least two different classes.' };
+    }
+    const centroids = {};
+    const ranges = {};
+    const all = [];
+    grouped.forEach((rows, label) => {
+      centroids[label] = Object.fromEntries(signalFeatureKeys.map(key => [key, mean(rows.map(row => row[key]))]));
+      all.push(...rows);
+    });
+    signalFeatureKeys.forEach(key => {
+      const values = all.map(row => row[key]);
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      ranges[key] = { min, max, span: max - min || 1 };
+    });
+    return { valid: true, classes, centroids, ranges, featureKeys: signalFeatureKeys.slice() };
+  }
+
+  function classifySignal(model, features) {
+    if (!model || model.valid !== true) {
+      return { valid: false, message: 'Train the model before classifying.' };
+    }
+    if (!features || signalFeatureKeys.some(key => !Number.isFinite(Number(features[key])))) {
+      return { valid: false, message: 'Provide all model features as finite numbers.' };
+    }
+    const normalize = (value, key) => (value - model.ranges[key].min) / model.ranges[key].span;
+    const query = Object.fromEntries(signalFeatureKeys.map(key => [key, normalize(Number(features[key]), key)]));
+    const distances = model.classes.map(label => {
+      const centroid = model.centroids[label];
+      const squared = signalFeatureKeys.reduce((sum, key) => {
+        const delta = query[key] - normalize(centroid[key], key);
+        return sum + delta * delta;
+      }, 0);
+      return { label, distance: Math.sqrt(squared) };
+    });
+    const weights = distances.map(entry => 1 / (entry.distance + 1e-6));
+    const totalWeight = weights.reduce((sum, value) => sum + value, 0);
+    const probabilities = {};
+    distances.forEach((entry, index) => { probabilities[entry.label] = weights[index] / totalWeight; });
+    const ranked = [...distances].sort((a, b) => a.distance - b.distance);
+    const predicted = ranked[0].label;
+    const runnerUp = ranked[1].label;
+    const contributions = signalFeatureKeys.map(key => {
+      const pullToWinner = (query[key] - normalize(model.centroids[runnerUp][key], key)) ** 2 -
+        (query[key] - normalize(model.centroids[predicted][key], key)) ** 2;
+      return { feature: key, value: round(pullToWinner, 6) };
+    }).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+    return {
+      valid: true,
+      predicted,
+      confidence: probabilities[predicted],
+      probabilities: Object.fromEntries(Object.entries(probabilities).map(([label, value]) => [label, round(value, 6)])),
+      contributions
+    };
+  }
+
+  function evaluateChallenge(scenarios, responses) {
+    const list = Array.isArray(scenarios) ? scenarios : [];
+    const answers = responses && typeof responses === 'object' ? responses : {};
+    let correct = 0;
+    let streak = 0;
+    let bestStreak = 0;
+    list.forEach(scenario => {
+      const isCorrect = answers[scenario.id] === scenario.answer;
+      if (isCorrect) {
+        correct += 1;
+        streak += 1;
+        bestStreak = Math.max(bestStreak, streak);
+      } else {
+        streak = 0;
+      }
+    });
+    const total = list.length;
+    const accuracy = total ? correct / total : 0;
+    return {
+      valid: total > 0,
+      correct,
+      total,
+      accuracy: round(accuracy, 4),
+      score: round(accuracy * 100, 1),
+      streak,
+      bestStreak
+    };
+  }
+
   return {
     calculateLoadSizing, calculateScheduleSizing, calculateMotorDesign,
     calculateLedResistor, calculateTransistorBaseResistor,
@@ -765,6 +919,8 @@
     toCsv, inspectionTestSchedule,
     calculateHarmonicDistortion, calculateVfdSavings, calculatePvArray,
     calculateEvCharging, calculateGenset,
-    scheduleReview, assessArcFlashRisk
+    scheduleReview, assessArcFlashRisk,
+    engineerSignalFeatures, trainCentroidModel, classifySignal, evaluateChallenge,
+    signalFeatureKeys
   };
 }));

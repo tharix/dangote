@@ -8,7 +8,8 @@ const {
   toCsv, inspectionTestSchedule,
   calculateHarmonicDistortion, calculateVfdSavings, calculatePvArray,
   calculateEvCharging, calculateGenset,
-  scheduleReview, assessArcFlashRisk
+  scheduleReview, assessArcFlashRisk,
+  engineerSignalFeatures, trainCentroidModel, classifySignal, evaluateChallenge
 } = require('../core.js');
 
 test('selects a derated cable for a single-phase load', () => {
@@ -459,4 +460,65 @@ test('flags arc-flash and shock hazards without inventing an incident-energy num
   const low = assessArcFlashRisk({ voltage: 24, availableFaultCurrent: 0 });
   assert.equal(low.arcFlashHazard, false);
   assert.equal(assessArcFlashRisk({ voltage: 0 }).valid, false);
+});
+
+test('engineers a fixed, explainable feature set from raw signals', () => {
+  const result = engineerSignalFeatures({
+    current: [3, 4], voltage: [230, 230], vibration: [0, 0], temperature: [40, 50]
+  });
+  assert.equal(result.valid, true);
+  assert.equal(result.features.current_rms, 3.535534);
+  assert.equal(result.features.current_crest, 1.131371);
+  assert.equal(result.features.voltage_sag, 0);
+  assert.equal(result.features.temperature_mean, 45);
+  assert.equal(result.features.temperature_spread, 10);
+  assert.throws(() => engineerSignalFeatures({ current: [], voltage: [230], vibration: [0], temperature: [40] }));
+});
+
+test('trains a transparent nearest-centroid model from labelled examples', () => {
+  const base = { current_crest: 1, voltage_sag: 0, vibration_rms: 0, temperature_spread: 0 };
+  const examples = [
+    { label: 'healthy', features: { ...base, current_rms: 1, voltage_rms: 230, temperature_mean: 40 } },
+    { label: 'healthy', features: { ...base, current_rms: 1.2, voltage_rms: 228, temperature_mean: 42 } },
+    { label: 'faulted', features: { ...base, current_rms: 10, current_crest: 2, voltage_rms: 224, voltage_sag: .1, vibration_rms: 5, temperature_mean: 70, temperature_spread: 20 } },
+    { label: 'faulted', features: { ...base, current_rms: 11, current_crest: 2.2, voltage_rms: 222, voltage_sag: .12, vibration_rms: 5.5, temperature_mean: 72, temperature_spread: 22 } }
+  ];
+  const model = trainCentroidModel(examples);
+  assert.equal(model.valid, true);
+  assert.deepEqual(model.classes, ['healthy', 'faulted']);
+  assert.equal(trainCentroidModel([examples[0]]).valid, false);
+  assert.equal(trainCentroidModel([examples[0], examples[1]]).valid, false);
+});
+
+test('classifies a signal and returns ranked feature contributions', () => {
+  const base = { current_crest: 1, voltage_sag: 0, vibration_rms: 0, temperature_spread: 0 };
+  const model = trainCentroidModel([
+    { label: 'healthy', features: { ...base, current_rms: 1, voltage_rms: 230, temperature_mean: 40 } },
+    { label: 'healthy', features: { ...base, current_rms: 1.2, voltage_rms: 228, temperature_mean: 42 } },
+    { label: 'faulted', features: { ...base, current_rms: 10, current_crest: 2, voltage_rms: 224, voltage_sag: .1, vibration_rms: 5, temperature_mean: 70, temperature_spread: 20 } },
+    { label: 'faulted', features: { ...base, current_rms: 11, current_crest: 2.2, voltage_rms: 222, voltage_sag: .12, vibration_rms: 5.5, temperature_mean: 72, temperature_spread: 22 } }
+  ]);
+  const healthy = classifySignal(model, { current_rms: 1.1, current_crest: 1, voltage_rms: 229, voltage_sag: 0, vibration_rms: 0, temperature_mean: 41, temperature_spread: 0 });
+  assert.equal(healthy.valid, true);
+  assert.equal(healthy.predicted, 'healthy');
+  assert.ok(healthy.confidence > 0.5);
+  assert.equal(healthy.contributions.length, 7);
+  const faulted = classifySignal(model, { current_rms: 10.5, current_crest: 2.1, voltage_rms: 224, voltage_sag: .11, vibration_rms: 5.2, temperature_mean: 71, temperature_spread: 21 });
+  assert.equal(faulted.predicted, 'faulted');
+  assert.equal(classifySignal({ valid: false }, {}).valid, false);
+});
+
+test('grades a fault-injection challenge run with streaks', () => {
+  const scenarios = [{ id: 's1', answer: 1 }, { id: 's2', answer: 0 }, { id: 's3', answer: 2 }];
+  const mixed = evaluateChallenge(scenarios, { s1: 1, s2: 1, s3: 2 });
+  assert.equal(mixed.correct, 2);
+  assert.equal(mixed.total, 3);
+  assert.equal(mixed.accuracy, 0.6667);
+  assert.equal(mixed.score, 66.7);
+  assert.equal(mixed.streak, 1);
+  assert.equal(mixed.bestStreak, 1);
+  const perfect = evaluateChallenge(scenarios, { s1: 1, s2: 0, s3: 2 });
+  assert.equal(perfect.bestStreak, 3);
+  assert.equal(perfect.score, 100);
+  assert.equal(evaluateChallenge([], {}).valid, false);
 });

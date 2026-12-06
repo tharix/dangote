@@ -21,6 +21,8 @@ const moduleTitles = {
   'station-diagnostics': 'Power-station diagnostics lab',
   'electronics-lab': 'Electronics design & troubleshooting',
   'fault-diagnosis': 'Early fault detection &amp; diagnosis AI',
+  'signal-model': 'On-device explainable model',
+  'fault-challenge': 'Fault-injection challenge',
   library: 'Datasheet library',
   review: 'Instructor review',
   profile: 'Offline profile'
@@ -551,7 +553,9 @@ const moduleRenderers = {
   review: () => renderReview(),
   profile: () => renderAdminTools(),
   'circuit-builder': () => { renderCircuitWalkthrough(); renderVirtualInstruments(); },
-  'fault-diagnosis': () => { if (onFaultDiagnosisOpen) onFaultDiagnosisOpen(); }
+  'fault-diagnosis': () => { if (onFaultDiagnosisOpen) onFaultDiagnosisOpen(); },
+  'signal-model': () => renderSignalModel(),
+  'fault-challenge': () => renderFaultChallenge()
 };
 function ensureModuleRendered(moduleId) {
   if (renderedModules.has(moduleId)) return;
@@ -867,4 +871,61 @@ function renderEngineeringPlot(id, { xLabel, yLabel, series }) {
   ).join('');
   target.innerHTML = `<svg class="plot-svg" viewBox="0 0 720 205" role="img" aria-label="${escapeHtml(`${yLabel} by ${xLabel}`)}"><g>${grid}</g><path class="plot-axis" d="M${left} ${top}V${top + height}H${left + width}"/><text class="plot-axis-label" x="12" y="18">${escapeHtml(yLabel)}</text><text class="plot-axis-label" x="${left + width / 2}" y="184" text-anchor="middle">${escapeHtml(xLabel)}</text>${paths}<text class="plot-tick" x="${left}" y="${top + height + 14}" text-anchor="middle">${xMin.toPrecision(3)}</text><text class="plot-tick" x="${left + width}" y="${top + height + 14}" text-anchor="middle">${xMax.toPrecision(3)}</text></svg><div class="plot-legend">${legend}</div>`;
   target.setAttribute('aria-label', `${yLabel} plotted against ${xLabel}.`);
-}
+}
+
+const signalModelDemoDataset = [
+  { label: 'healthy', features: { current_rms: 10, current_crest: 1.4, voltage_rms: 230, voltage_sag: 0.02, vibration_rms: 0.5, temperature_mean: 45, temperature_spread: 2 } },
+  { label: 'healthy', features: { current_rms: 11, current_crest: 1.5, voltage_rms: 228, voltage_sag: 0.03, vibration_rms: 0.6, temperature_mean: 47, temperature_spread: 3 } },
+  { label: 'healthy', features: { current_rms: 9.5, current_crest: 1.35, voltage_rms: 231, voltage_sag: 0.01, vibration_rms: 0.45, temperature_mean: 44, temperature_spread: 2 } },
+  { label: 'faulted', features: { current_rms: 18, current_crest: 2.4, voltage_rms: 210, voltage_sag: 0.12, vibration_rms: 4.5, temperature_mean: 75, temperature_spread: 18 } },
+  { label: 'faulted', features: { current_rms: 20, current_crest: 2.6, voltage_rms: 205, voltage_sag: 0.15, vibration_rms: 5.2, temperature_mean: 80, temperature_spread: 22 } },
+  { label: 'faulted', features: { current_rms: 17, current_crest: 2.3, voltage_rms: 212, voltage_sag: 0.1, vibration_rms: 4.1, temperature_mean: 72, temperature_spread: 16 } }
+];
+
+const faultChallengeScenarios = [
+  {
+    id: 'fc-overload',
+    title: 'Motor trips on overload',
+    symptom: 'A conveyor motor draws sustained current above nameplate and the thermal overload trips after a few minutes.',
+    injected: 'Mechanical overload (belt jam / excess load)',
+    options: ['Increase the overload setting so it stops tripping', 'Investigate the driven load and current against nameplate before resetting', 'Replace the motor with a larger frame immediately'],
+    answer: 1,
+    rationale: 'Sustained over-current points to a driven-load or supply problem. Raising the trip defeats protection; the load must be investigated against nameplate first.'
+  },
+  {
+    id: 'fc-led-flicker',
+    title: 'LED string flickers and dims',
+    symptom: 'A lighting circuit flickers, some fittings are dim, and the effect worsens as more load is switched on.',
+    injected: 'Loose/poor neutral connection',
+    options: ['Swap all the LED fittings', 'Check the neutral and terminations for a loose or high-resistance joint', 'Ignore it because LEDs are low power'],
+    answer: 1,
+    rationale: 'A high-resistance neutral causes voltage imbalance and dimming that scales with load. Terminations must be checked and made safe before re-energising.'
+  },
+  {
+    id: 'fc-rcd-trip',
+    title: 'RCD trips intermittently',
+    symptom: 'A residual-current device trips at random times, more often when a particular appliance is used.',
+    injected: 'Earth leakage from a faulty appliance',
+    options: ['Replace the RCD with a higher rating', 'Isolate the suspect appliance and test for earth leakage', 'Tape over the tripped RCD to keep the circuit on'],
+    answer: 1,
+    rationale: 'Intermittent earth leakage usually follows a specific load. The appliance should be isolated and tested; bypassing or up-rating the RCD removes protection.'
+  },
+  {
+    id: 'fc-voltage-sag',
+    title: 'Voltage sags under load',
+    symptom: 'Terminal voltage drops well below nominal whenever a large load starts, then recovers when it stops.',
+    injected: 'High circuit impedance / undersized conductor',
+    options: ['Fit a bigger load to raise the voltage', 'Check conductor size, length, and connections for excessive voltage drop', 'Reduce the supply frequency'],
+    answer: 1,
+    rationale: 'Load-dependent sag indicates excessive series impedance. Conductor sizing, length, and joint resistance must be reviewed against the standard.'
+  },
+  {
+    id: 'fc-plc-input',
+    title: 'PLC input stays ON',
+    symptom: 'A digital input remains energised regardless of the field device, and the connected machine will not reset.',
+    injected: 'Shorted sensor / welded contact',
+    options: ['Force the input off in software permanently', 'Check the field device and wiring for a short or welded contact', 'Replace the PLC CPU'],
+    answer: 1,
+    rationale: 'A stuck input is almost always a field wiring or device fault. The field device and cabling must be inspected; forcing it in software hides the fault.'
+  }
+];
