@@ -531,6 +531,16 @@ function initialise() {
     const open = $('#sidebar').classList.toggle('open');
     event.currentTarget.setAttribute('aria-expanded', String(open));
   });
+  $('#sidebar-signout').addEventListener('click', () => {
+    if (getCloudSession()) {
+      signOutOfCloud();
+      return;
+    }
+    switchModule('profile');
+    $('#sidebar').classList.remove('open');
+    showToast('Offline profile — cloud sign-out is available in Profile.');
+  });
+  $('#notifications-button').addEventListener('click', () => showToast('No new notifications. You’re all caught up.'));
   $('#calc-form').addEventListener('submit', calculateLoad);
   const invalidateCalculation = () => {
     invalidateLoadSizingResult();
@@ -738,9 +748,11 @@ function initFaultDiagnosis() {
       renderClasses(response.classes);
       statusEl.textContent = 'online';
       statusEl.className = 'status-online';
+      statusEl.removeAttribute('title');
     } catch (err) {
-      statusEl.textContent = 'offline';
+      statusEl.textContent = 'offline — local service not running';
       statusEl.className = 'status-offline';
+      statusEl.title = 'Start the local ml-service at http://127.0.0.1:8001 (see the README).';
       if (notifyOnFailure) {
         showToast(err instanceof Error ? err.message : 'Diagnosis service is unavailable.');
       }

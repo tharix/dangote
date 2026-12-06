@@ -525,3 +525,34 @@ test('dashboard recent project action reopens the saved project workspace', asyn
   await expect(page.locator('#project-name')).toHaveValue('Learning path sample');
   await expect(page.locator('#project-list')).toHaveValue('Learning path sample');
 });
+
+test('every module renders and switches without runtime errors', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push('pageerror: ' + error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') errors.push('console: ' + message.text());
+  });
+  await page.route('**/supabase-config.js', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: 'window.DANGOTE_SUPABASE_CONFIG = Object.freeze({ url: "", anonKey: "" });'
+  }));
+  await page.route('http://127.0.0.1:8001/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/health') await route.fulfill({ json: { status: 'ok', model_loaded: false } });
+    else if (path === '/classes') await route.fulfill({ json: { classes: ['normal'] } });
+    else await route.fulfill({ status: 404 });
+  });
+
+  await page.goto('/');
+  await expect(page.locator('#module-dashboard')).toHaveClass(/active/);
+
+  const moduleIds = await page.$$eval('.nav-item', items => items.map(item => item.dataset.module));
+  expect(moduleIds.length).toBeGreaterThan(20);
+
+  for (const id of moduleIds) {
+    await page.locator(`.nav-item[data-module="${id}"]`).click();
+    await expect(page.locator(`#module-${id}`)).toHaveClass(/active/);
+  }
+
+  expect(errors).toEqual([]);
+});
