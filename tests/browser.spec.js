@@ -560,3 +560,58 @@ test('every module renders and switches without runtime errors', async ({ page }
 
   expect(errors).toEqual([]);
 });
+
+test('explainable model trains from the demo dataset and classifies a signal', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="signal-model"]').click();
+  await page.locator('#signal-model-demo').click();
+  await expect(page.locator('#signal-model-examples li')).toHaveCount(6);
+  await page.locator('#signal-model-train').click();
+  await expect(page.locator('#signal-model-status')).toContainText('Model trained on 6 examples');
+
+  const samples = (amplitude, offset, cycles) => {
+    const values = [];
+    for (let i = 0; i < 200; i++) values.push(offset + amplitude * Math.sin(2 * Math.PI * cycles * i / 200));
+    return values.join(', ');
+  };
+  await page.fill('#smc-current', samples(30, 0, 50));
+  await page.fill('#smc-voltage', samples(200, 0, 50));
+  await page.fill('#smc-vibration', samples(6, 0, 25));
+  await page.fill('#smc-temperature', samples(4, 78, 1));
+  await page.locator('#sm-classify-form button[type="submit"]').click();
+  await expect(page.locator('#sm-result')).toContainText('confidence');
+  await expect(page.locator('#sm-result')).toContainText('Class probabilities');
+  expect(errors).toEqual([]);
+});
+
+test('fault-injection challenge grades a perfect run', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="fault-challenge"]').click();
+  await expect(page.locator('#fault-challenge-list .scenario-card')).toHaveCount(5);
+  const cards = page.locator('#fault-challenge-list .scenario-card');
+  for (let i = 0; i < 5; i++) {
+    await cards.nth(i).locator('.scenario-option').nth(1).click();
+  }
+  await page.locator('#fc-check').click();
+  await expect(page.locator('#fc-score')).toHaveText('100');
+  await expect(page.locator('#fc-accuracy')).toHaveText('100%');
+  expect(errors).toEqual([]);
+});
+
+test('language selector translates navigation and persists the choice', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.selectOption('#lang-select', 'ha');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ha');
+  await expect(page.locator('.nav-item[data-module="signal-model"] span')).toHaveText('Samfurin bayani');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ha');
+  await page.selectOption('#lang-select', 'en');
+  await expect(page.locator('.nav-item[data-module="signal-model"] span')).toHaveText('Explainable Model');
+  expect(errors).toEqual([]);
+});
