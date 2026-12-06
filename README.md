@@ -8,13 +8,22 @@ To find a workspace section quickly, use **Find a tool** in the top bar or press
 
 ## Development
 
-The application has no build step. Serve the project directory with any static web server:
+The application has no build step required for local development. Serve the project directory with any static web server:
 
 ```powershell
 python -m http.server 8000
 ```
 
 Then open `http://localhost:8000/`.
+
+To produce a minified, deploy-ready site (minified JS/CSS plus a rewritten `index.html`) run:
+
+```powershell
+npm ci
+npm run build
+```
+
+The output is written to `dist/`, which is what the Pages deployment publishes.
 
 From the parent workspace, open `Dangote-Electrical-Academy.code-workspace` to work in the active repository without including local history, archived prototypes, or bundled runtimes in the Explorer.
 
