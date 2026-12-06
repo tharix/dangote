@@ -1211,6 +1211,93 @@
     return { valid: true, predicted, probabilities: probs, contributions };
   }
 
+  function seededShuffle(array, seed) {
+    let state = (Number(seed) >>> 0) || 1;
+    const result = array.slice();
+    for (let i = result.length - 1; i > 0; i--) {
+      state = (state * 1664525 + 1013904223) >>> 0;
+      const j = state % (i + 1);
+      const tmp = result[i];
+      result[i] = result[j];
+      result[j] = tmp;
+    }
+    return result;
+  }
+
+  function trainTestSplit(X, y, testFraction = 0.25, seed = 1) {
+    const rows = Array.isArray(X) ? X : [];
+    const labels = Array.isArray(y) ? y : [];
+    const fraction = Number.isFinite(testFraction) ? Math.min(0.9, Math.max(0.05, testFraction)) : 0.25;
+    if (!rows.length || rows.length !== labels.length) {
+      return { valid: false, message: 'Provide matching feature rows and labels.' };
+    }
+    const order = seededShuffle(rows.map((_, index) => index), seed);
+    const testCount = Math.max(1, Math.round(rows.length * fraction));
+    const testIdx = new Set(order.slice(0, testCount));
+    const trainX = [];
+    const trainY = [];
+    const testX = [];
+    const testY = [];
+    rows.forEach((row, index) => {
+      if (testIdx.has(index)) { testX.push(row); testY.push(labels[index]); }
+      else { trainX.push(row); trainY.push(labels[index]); }
+    });
+    if (!trainX.length || !testX.length || new Set(trainY).size < 2) {
+      return { valid: false, message: 'The split must leave at least two classes in the training set.' };
+    }
+    return { valid: true, trainX, trainY, testX, testY, testCount: testX.length };
+  }
+
+  function confusionMatrix(yTrue, yPred, classes) {
+    const k = Number.isFinite(classes) ? classes : (Math.max(...yTrue, ...yPred) + 1);
+    const matrix = Array.from({ length: k }, () => new Array(k).fill(0));
+    yTrue.forEach((label, index) => {
+      const t = Number(label);
+      const p = Number(yPred[index]);
+      if (t >= 0 && t < k && p >= 0 && p < k) matrix[t][p] += 1;
+    });
+    return { valid: true, classes: k, matrix };
+  }
+
+  function classificationReport(yTrue, yPred, classes) {
+    const cm = confusionMatrix(yTrue, yPred, classes);
+    if (!cm.valid) return cm;
+    const k = cm.classes;
+    const perClass = [];
+    let correct = 0;
+    for (let c = 0; c < k; c++) {
+      const tp = cm.matrix[c][c];
+      let fp = 0;
+      let fn = 0;
+      for (let r = 0; r < k; r++) {
+        if (r !== c) fp += cm.matrix[r][c];
+        if (r !== c) fn += cm.matrix[c][r];
+      }
+      const precision = tp + fp === 0 ? 0 : tp / (tp + fp);
+      const recall = tp + fn === 0 ? 0 : tp / (tp + fn);
+      const f1 = precision + recall === 0 ? 0 : 2 * precision * recall / (precision + recall);
+      perClass.push({ class: c, precision, recall, f1, support: tp + fn });
+      correct += tp;
+    }
+    let grand = 0;
+    cm.matrix.forEach(row => row.forEach(value => { grand += value; }));
+    const accuracy = grand ? correct / grand : 0;
+    const macro = perClass.reduce((acc, item) => {
+      acc.precision += item.precision / k;
+      acc.recall += item.recall / k;
+      acc.f1 += item.f1 / k;
+      return acc;
+    }, { precision: 0, recall: 0, f1: 0 });
+    return {
+      valid: true,
+      classes: k,
+      accuracy,
+      macro: { precision: macro.precision, recall: macro.recall, f1: macro.f1 },
+      perClass,
+      confusion: cm.matrix
+    };
+  }
+
   return {
     calculateLoadSizing, calculateScheduleSizing, calculateMotorDesign,
     calculateLedResistor, calculateTransistorBaseResistor,
@@ -1228,6 +1315,7 @@
     trainSoftmaxClassifier, predictSoftmax,
     fitGaussianModel, anomalyScore,
     movingAverageForecast, holtLinearForecast,
-    trainMlpClassifier, predictMlp
+    trainMlpClassifier, predictMlp,
+    seededShuffle, trainTestSplit, confusionMatrix, classificationReport
   };
 }));

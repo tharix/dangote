@@ -1257,7 +1257,7 @@ function handleAnomalySubmit(event) {
 function loadAiDemoData() {
   $('#ai-forecast-data').value = '1, 120\n2, 150\n3, 190';
   $('#ai-forecast-x').value = '4';
-  $('#ai-clf-data').value = '0: 0, 0\n0: 0.1, 0.1\n1: 5, 5\n1: 5.1, 5.1';
+  $('#ai-clf-data').value = '0: 0, 0\n0: 0.1, 0.1\n0: 0.2, 0.1\n0: 0.1, 0.2\n1: 5, 5\n1: 5.1, 5.1\n1: 4.9, 5.2\n1: 5.2, 4.9';
   $('#ai-clf-query').value = '0, 0';
   $('#ai-anom-train').value = '0, 0\n0.1, 0.1\n0, 0.1\n0.1, 0';
   $('#ai-anom-query').value = '0, 0';
@@ -1373,4 +1373,75 @@ function useScheduleData() {
   }
   $('#ai-series-data').value = series.join('\n');
   showToast(`Loaded ${series.length} values from the load schedule.`);
+}
+
+let aiEvalReport = null;
+
+function trainClassifier(type, X, y, hidden) {
+  return type === 'mlp'
+    ? DangoteAcademyCore.trainMlpClassifier(X, y, { hidden, epochs: 800, lr: 0.1 })
+    : DangoteAcademyCore.trainSoftmaxClassifier(X, y, { epochs: 400, lr: 0.1 });
+}
+
+function predictClassifier(type, model, x) {
+  return type === 'mlp'
+    ? DangoteAcademyCore.predictMlp(model, x)
+    : DangoteAcademyCore.predictSoftmax(model, x);
+}
+
+function handleClfEvaluate(event) {
+  event?.preventDefault?.();
+  const { X, y } = parseLabelledRows($('#ai-clf-data').value);
+  const type = $('#ai-clf-type')?.value === 'mlp' ? 'mlp' : 'softmax';
+  const hidden = Number($('#ai-clf-hidden')?.value) || 4;
+  const box = $('#ai-eval-result');
+  const split = DangoteAcademyCore.trainTestSplit(X, y, 0.25, 42);
+  if (!split.valid) {
+    box.innerHTML = `<p class="eyebrow">Evaluation</p><h3>Review inputs</h3><p>${escapeHtml(split.message)}</p>`;
+    return;
+  }
+  const model = trainClassifier(type, split.trainX, split.trainY, hidden);
+  if (!model.valid) {
+    box.innerHTML = `<p class="eyebrow">Evaluation</p><h3>Review inputs</h3><p>${escapeHtml(model.message)}</p>`;
+    return;
+  }
+  const yPred = split.testX.map(row => {
+    const prediction = predictClassifier(type, model, row);
+    return prediction.valid ? prediction.predicted : -1;
+  });
+  const report = DangoteAcademyCore.classificationReport(split.testY, yPred, model.classes);
+  aiModels.clf = model;
+  aiModels.clfType = type;
+  aiEvalReport = { type, report, features: model.d, trainSize: split.trainX.length, testSize: split.testX.length };
+  const rows = report.perClass.map(item =>
+    `<tr><td>${item.class}</td><td>${(item.precision * 100).toFixed(0)}%</td><td>${(item.recall * 100).toFixed(0)}%</td><td>${(item.f1 * 100).toFixed(0)}%</td><td>${item.support}</td></tr>`
+  ).join('');
+  const matrix = report.confusion.map(row => `<tr>${row.map(value => `<td>${value}</td>`).join('')}</tr>`).join('');
+  box.innerHTML = `<p class="eyebrow">Evaluation</p><h3>Accuracy ${(report.accuracy * 100).toFixed(1)}% · macro F1 ${(report.macro.f1 * 100).toFixed(1)}%</h3>`
+    + `<p class="muted">Train ${split.trainX.length} · test ${split.testX.length}</p>`
+    + `<div class="table-scroll"><table><thead><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    + `<p class="eyebrow">Confusion matrix (rows = actual)</p><div class="table-scroll"><table><tbody>${matrix}</tbody></table></div>`;
+}
+
+function exportModelCard(event) {
+  event?.preventDefault?.();
+  if (!aiEvalReport) {
+    showToast('Run Evaluate first to produce a model card.');
+    return;
+  }
+  const card = {
+    generatedAt: new Date().toISOString(),
+    model: aiEvalReport.type,
+    features: aiEvalReport.features,
+    classes: aiEvalReport.report.classes,
+    trainSize: aiEvalReport.trainSize,
+    testSize: aiEvalReport.testSize,
+    accuracy: aiEvalReport.report.accuracy,
+    macro: aiEvalReport.report.macro,
+    perClass: aiEvalReport.report.perClass,
+    confusion: aiEvalReport.report.confusion,
+    note: 'Classroom model card. Metrics are on a single deterministic train/test split of user-supplied data; not a field validation.'
+  };
+  downloadBlob(new Blob([JSON.stringify(card, null, 2)], { type: 'application/json' }), 'model-card.json');
+  showToast('Model card exported.');
 }

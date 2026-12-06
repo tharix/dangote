@@ -596,6 +596,8 @@ function initialise() {
   $('#ai-import-models').addEventListener('click', () => $('#ai-import-file').click());
   $('#ai-import-file').addEventListener('change', importAiModels);
   $('#ai-saved-models').addEventListener('click', handleAiSavedModelsClick);
+  $('#ai-eval-run').addEventListener('click', handleClfEvaluate);
+  $('#ai-export-card').addEventListener('click', exportModelCard);
   refreshAiSavedModels();
   $('#arcflash-form').addEventListener('submit', handleArcFlashSubmit);
   $('#lesson-results').addEventListener('click', event => {
