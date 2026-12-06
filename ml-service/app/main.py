@@ -125,7 +125,7 @@ class ContentGenerationInput(BaseModel):
     source_material: str = Field(default="", max_length=8000)
     include_course_library: bool = False
 
-    @field_validator("topic", "learning_area", "source_material")
+    @field_validator("topic", "learning_area")
     @classmethod
     def reject_blank_content(cls, value: str) -> str:
         if not value.strip():

@@ -185,5 +185,65 @@ class ContentQualityTests(unittest.TestCase):
         self.assertIn("hands-on action", raised.exception.detail)
 
 
+    def test_source_material_may_be_blank_when_using_course_library(self):
+        generation_input = service.ContentGenerationInput(
+            topic="Motor phase imbalance",
+            learning_area="Electrical machines",
+            learner_level="beginner",
+            source_material="",
+            include_course_library=True,
+        )
+
+        self.assertEqual(generation_input.source_material, "")
+
+    def test_topic_and_learning_area_must_not_be_blank(self):
+        with self.assertRaises(ValidationError):
+            service.ContentGenerationInput(
+                topic="   ",
+                learning_area="Electrical machines",
+                learner_level="beginner",
+                source_material=SOURCE,
+            )
+
+        with self.assertRaises(ValidationError):
+            service.ContentGenerationInput(
+                topic="Motor phase imbalance",
+                learning_area="",
+                learner_level="beginner",
+                source_material=SOURCE,
+            )
+
+    def test_endpoint_accepts_blank_source_notes_with_course_library(self):
+        provider_response = {
+            "choices": [{
+                "message": {"content": json.dumps(valid_pack())}
+            }]
+        }
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps(provider_response).encode("utf-8")
+        generation_input = service.ContentGenerationInput(
+            topic="Motor phase imbalance",
+            learning_area="Electrical machines",
+            learner_level="beginner",
+            source_material="",
+            include_course_library=True,
+        )
+
+        with patch.object(
+            service,
+            "_content_provider_settings",
+            return_value=("http://127.0.0.1:11434/v1", "", "qwen3:4b"),
+        ), patch.object(service, "urlopen", return_value=response), patch.object(
+            service,
+            "_course_library_sources",
+            return_value=[SOURCE],
+        ):
+            result = service.generate_learning_content(generation_input)
+
+        self.assertEqual(result["status"], "instructor_review_required")
+        self.assertEqual(result["sources"], [SOURCE])
+
+
 if __name__ == "__main__":
     unittest.main()
