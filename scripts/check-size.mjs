@@ -8,9 +8,9 @@ const dist = join(root, 'dist');
 // Budgets in kilobytes. Fail CI if the built artifact grows past these.
 const TOTAL_BUDGET_KB = 1200;
 const FILE_BUDGETS_KB = {
-  'script.min.js': 280,
+  'script.min.js': 290,
   'styles.min.css': 75,
-  'core.min.js': 32
+  'core.min.js': 35
 };
 
 const kb = bytes => bytes / 1024;

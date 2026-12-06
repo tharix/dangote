@@ -1201,6 +1201,7 @@ function handleForecastSubmit(event) {
     return;
   }
   const prediction = DangoteAcademyCore.predictLinear(model, $('#ai-forecast-x').value);
+  if (model.valid) aiModels.forecast = model;
   box.innerHTML = prediction.valid
     ? `<p class="eyebrow">Result</p><h3>Forecast ${escapeHtml(String(prediction.y.toFixed(2)))}</h3><p>slope ${model.slope.toFixed(3)} · intercept ${model.intercept.toFixed(3)} · R² ${model.r2.toFixed(3)} · n ${model.n}</p>`
     : `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(prediction.message)}</p>`;
@@ -1210,13 +1211,21 @@ function handleClassifierSubmit(event) {
   event?.preventDefault?.();
   const { X, y } = parseLabelledRows($('#ai-clf-data').value);
   const query = parseNumberRows($('#ai-clf-query').value)[0] || [];
+  const type = $('#ai-clf-type')?.value === 'mlp' ? 'mlp' : 'softmax';
+  const hidden = Number($('#ai-clf-hidden')?.value) || 4;
+  const model = type === 'mlp'
+    ? DangoteAcademyCore.trainMlpClassifier(X, y, { hidden, epochs: 800, lr: 0.1 })
+    : DangoteAcademyCore.trainSoftmaxClassifier(X, y, { epochs: 400, lr: 0.1 });
   const box = $('#ai-clf-result');
-  const model = DangoteAcademyCore.trainSoftmaxClassifier(X, y, { epochs: 400, lr: 0.1 });
   if (!model.valid) {
     box.innerHTML = `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(model.message)}</p>`;
     return;
   }
-  const prediction = DangoteAcademyCore.predictSoftmax(model, query);
+  aiModels.clf = model;
+  aiModels.clfType = type;
+  const prediction = type === 'mlp'
+    ? DangoteAcademyCore.predictMlp(model, query)
+    : DangoteAcademyCore.predictSoftmax(model, query);
   if (!prediction.valid) {
     box.innerHTML = `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(prediction.message)}</p>`;
     return;
@@ -1236,6 +1245,7 @@ function handleAnomalySubmit(event) {
   }
   const query = parseNumberRows($('#ai-anom-query').value)[0] || [];
   const result = DangoteAcademyCore.anomalyScore(model, query);
+  if (model.valid) aiModels.anom = model;
   if (!result.valid) {
     box.innerHTML = `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(result.message)}</p>`;
     return;
@@ -1251,5 +1261,116 @@ function loadAiDemoData() {
   $('#ai-clf-query').value = '0, 0';
   $('#ai-anom-train').value = '0, 0\n0.1, 0.1\n0, 0.1\n0.1, 0';
   $('#ai-anom-query').value = '0, 0';
+  $('#ai-series-data').value = '120\n150\n190\n210';
   showToast('Synthetic demo data loaded into all three models.');
+}
+
+const AI_MODELS_KEY = 'dangote-academy-ai-models';
+let aiModels = { forecast: null, clf: null, mlp: null, anom: null, series: null, clfType: null };
+
+function aiSnapshots() {
+  try { return JSON.parse(localStorage.getItem(AI_MODELS_KEY)) || []; } catch { return []; }
+}
+
+function refreshAiSavedModels() {
+  const list = $('#ai-saved-models');
+  if (!list) return;
+  const snaps = aiSnapshots();
+  list.innerHTML = snaps.length
+    ? snaps.map((snap, index) => `<li><span>${escapeHtml(snap.label || 'Snapshot ' + (index + 1))}</span><span class="button-row"><button class="text-button" data-ai-load="${index}" type="button">Load</button><button class="text-button" data-ai-del="${index}" type="button">Delete</button></span></li>`).join('')
+    : '<li class="muted">No saved model snapshots yet.</li>';
+}
+
+function saveAiModels() {
+  const snaps = aiSnapshots();
+  snaps.unshift({ label: new Date().toISOString(), models: JSON.parse(JSON.stringify(aiModels)) });
+  try { localStorage.setItem(AI_MODELS_KEY, JSON.stringify(snaps.slice(0, 5))); } catch {}
+  refreshAiSavedModels();
+  showToast('Model snapshot saved on this device.');
+}
+
+function exportAiModels() {
+  downloadBlob(new Blob([JSON.stringify(aiModels, null, 2)], { type: 'application/json' }), 'ai-models.json');
+  showToast('Models exported as JSON.');
+}
+
+function importAiModels(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      aiModels = Object.assign({ forecast: null, clf: null, mlp: null, anom: null, series: null }, parsed);
+      showToast('Models imported.');
+    } catch {
+      showToast('That file is not valid model JSON.');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function loadAiModels(index) {
+  const snap = aiSnapshots()[index];
+  if (!snap) return;
+  aiModels = Object.assign({ forecast: null, clf: null, mlp: null, anom: null, series: null }, snap.models);
+  showToast('Model snapshot loaded.');
+}
+
+function deleteAiModels(index) {
+  const snaps = aiSnapshots();
+  snaps.splice(index, 1);
+  try { localStorage.setItem(AI_MODELS_KEY, JSON.stringify(snaps)); } catch {}
+  refreshAiSavedModels();
+}
+
+function handleAiSavedModelsClick(event) {
+  const load = event.target.closest('[data-ai-load]');
+  if (load) { loadAiModels(Number(load.dataset.aiLoad)); return; }
+  const del = event.target.closest('[data-ai-del]');
+  if (del) deleteAiModels(Number(del.dataset.aiDel));
+}
+
+function handleSeriesSubmit(event) {
+  event?.preventDefault?.();
+  const series = String($('#ai-series-data').value || '')
+    .split(/[\n;]+/)
+    .map(value => Number(value.trim()))
+    .filter(value => Number.isFinite(value));
+  const window = Number($('#ai-series-window').value);
+  const horizon = Number($('#ai-series-horizon').value);
+  const box = $('#ai-series-result');
+  const ma = DangoteAcademyCore.movingAverageForecast(series, window, horizon);
+  if (!ma.valid) {
+    box.innerHTML = `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(ma.message)}</p>`;
+    return;
+  }
+  const holt = DangoteAcademyCore.holtLinearForecast(series, { horizon });
+  aiModels.series = { ma, holt };
+  const fmt = list => list.map(value => value.toFixed(1)).join(', ');
+  box.innerHTML = `<p class="eyebrow">Result</p><h3>Demand forecast</h3><p>Moving average (window ${ma.window}): ${escapeHtml(fmt(ma.forecasts))} · MAE ${ma.mae.toFixed(2)}</p><p>Holt linear: ${escapeHtml(fmt(holt.forecasts))} · trend ${holt.trend.toFixed(2)}</p>`;
+}
+
+function collectScheduleSeries() {
+  const series = [];
+  document.querySelectorAll('#schedule-body tr').forEach(row => {
+    row.querySelectorAll('td').forEach(cell => {
+      const input = cell.querySelector('input');
+      const raw = input ? input.value : cell.textContent;
+      const num = Number(String(raw).replace(/[^0-9.\-]/g, ''));
+      if (Number.isFinite(num) && num > 0) series.push(num);
+    });
+  });
+  return series;
+}
+
+function useScheduleData() {
+  const series = collectScheduleSeries();
+  if (!series.length) {
+    showToast('No numeric loads found in the load schedule.');
+    return;
+  }
+  $('#ai-series-data').value = series.join('\n');
+  showToast(`Loaded ${series.length} values from the load schedule.`);
 }

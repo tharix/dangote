@@ -759,7 +759,8 @@
         <section class="module" id="module-ai-lab">
           <div class="section-heading"><div><p class="eyebrow accent">Applied machine learning</p><h2>Advanced AI &amp; ML lab</h2><p class="muted">Three transparent, on-device models you train from your own data: linear-regression load forecasting, a softmax (logistic) fault classifier with per-feature explanations, and a Gaussian anomaly detector.</p></div><span class="demo-note">Runs offline · no invented data</span></div>
           <aside class="learning-safety"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>These are real, small models trained in your browser on the data you supply (or the clearly-synthetic demo set). They are teaching aids — a prediction or anomaly score is not a measurement, compliance result, or fault confirmation.</p></aside>
-          <div class="button-row"><button class="secondary-button" id="ai-load-demo" type="button"><i class="fa-solid fa-database"></i> Load demo data</button></div>
+          <div class="button-row"><button class="secondary-button" id="ai-load-demo" type="button"><i class="fa-solid fa-database"></i> Load demo data</button><button class="secondary-button" id="ai-save-models" type="button"><i class="fa-solid fa-floppy-disk"></i> Save models</button><button class="secondary-button" id="ai-export-models" type="button"><i class="fa-solid fa-file-export"></i> Export JSON</button><button class="secondary-button" id="ai-import-models" type="button"><i class="fa-solid fa-file-import"></i> Import JSON</button><input id="ai-import-file" type="file" accept="application/json,.json" hidden></div>
+          <ul class="example-list" id="ai-saved-models" aria-label="Saved model snapshots"></ul>
           <div class="feature-grid">
             <article class="panel">
               <div class="panel-heading"><div><p class="eyebrow">Regression</p><h3>Load forecasting</h3></div></div>
@@ -774,6 +775,10 @@
               <div class="panel-heading"><div><p class="eyebrow">Classification</p><h3>Softmax fault classifier</h3></div></div>
               <form class="learning-form" id="ai-clf-form">
                 <label for="ai-clf-data">Labelled rows: label: f1, f2 (one per line)<textarea id="ai-clf-data" rows="3" placeholder="0: 0, 0&#10;1: 5, 5" required></textarea></label>
+                <div class="learning-form-grid">
+                  <label for="ai-clf-type">Model<select id="ai-clf-type"><option value="softmax">Softmax (logistic)</option><option value="mlp">Neural net (MLP)</option></select></label>
+                  <label for="ai-clf-hidden">Hidden units (MLP)<input id="ai-clf-hidden" type="number" min="1" step="1" value="4"></label>
+                </div>
                 <label for="ai-clf-query">Query feature vector (f1, f2)<input id="ai-clf-query" type="text" value="0, 0" required></label>
                 <button class="primary-button" type="submit">Train &amp; predict</button>
               </form>
@@ -787,6 +792,18 @@
                 <button class="primary-button" type="submit">Score</button>
               </form>
               <article class="learning-result" id="ai-anom-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Add normal rows and a query.</p></article>
+            </article>
+            <article class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">Time series</p><h3>Demand forecasting</h3></div><div class="button-row"><button class="secondary-button" id="ai-use-schedule" type="button"><i class="fa-solid fa-table-list"></i> Use load schedule</button></div></div>
+              <form class="learning-form" id="ai-series-form">
+                <label for="ai-series-data">History (one value per line)<textarea id="ai-series-data" rows="3" placeholder="120&#10;150&#10;190" required></textarea></label>
+                <div class="learning-form-grid">
+                  <label for="ai-series-window">Window<input id="ai-series-window" type="number" min="1" step="1" value="3" required></label>
+                  <label for="ai-series-horizon">Horizon<input id="ai-series-horizon" type="number" min="1" step="1" value="3" required></label>
+                </div>
+                <button class="primary-button" type="submit">Forecast demand</button>
+              </form>
+              <article class="learning-result" id="ai-series-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Enter a history series to forecast.</p></article>
             </article>
           </div>
         </section>

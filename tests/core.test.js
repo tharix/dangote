@@ -13,7 +13,9 @@ const {
   calculateTransformerSizing, calculateUpsSizing,
   fitLinearRegression, predictLinear,
   trainSoftmaxClassifier, predictSoftmax,
-  fitGaussianModel, anomalyScore
+  fitGaussianModel, anomalyScore,
+  movingAverageForecast, holtLinearForecast,
+  trainMlpClassifier, predictMlp
 } = require('../core.js');
 
 test('selects a derated cable for a single-phase load', () => {
@@ -590,4 +592,32 @@ test('fits a Gaussian model and flags anomalies with feature drivers', () => {
   assert.equal(outlier.contributions.length, 2);
   assert.equal(fitGaussianModel([[0, 0]]).valid, false);
   assert.equal(anomalyScore(model, [1]).valid, false);
+});
+
+test('forecasts with a moving average and Holt linear trend', () => {
+  const ma = movingAverageForecast([1, 2, 3, 4], 2, 2);
+  assert.equal(ma.valid, true);
+  assert.deepEqual(ma.forecasts, [3.5, 3.75]);
+  assert.equal(ma.mae, 1.5);
+  assert.equal(movingAverageForecast([1], 2, 1).valid, false);
+  const holt = holtLinearForecast([1, 2, 3, 4], { alpha: .5, beta: .5, horizon: 1 });
+  assert.equal(holt.valid, true);
+  assert.equal(holt.level, 4);
+  assert.equal(holt.trend, 1);
+  assert.deepEqual(holt.forecasts, [5]);
+  assert.equal(holtLinearForecast([1], {}).valid, false);
+});
+
+test('trains a one-hidden-layer MLP by backprop and explains predictions', () => {
+  const X = [[0, 0], [0.1, 0.1], [5, 5], [5.1, 5.1]];
+  const y = [0, 0, 1, 1];
+  const model = trainMlpClassifier(X, y, { hidden: 4, epochs: 1000, lr: 0.1 });
+  assert.equal(model.valid, true);
+  assert.equal(model.classes, 2);
+  assert.equal(predictMlp(model, [0, 0]).predicted, 0);
+  assert.equal(predictMlp(model, [5, 5]).predicted, 1);
+  const prediction = predictMlp(model, [0, 0]);
+  assert.ok(Math.abs(prediction.probabilities.reduce((s, p) => s + p, 0) - 1) < 1e-6);
+  assert.equal(prediction.contributions.length, 2);
+  assert.equal(predictMlp(model, [1]).valid, false);
 });

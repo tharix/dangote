@@ -589,6 +589,14 @@ function initialise() {
   $('#ai-forecast-form').addEventListener('submit', handleForecastSubmit);
   $('#ai-clf-form').addEventListener('submit', handleClassifierSubmit);
   $('#ai-anom-form').addEventListener('submit', handleAnomalySubmit);
+  $('#ai-series-form').addEventListener('submit', handleSeriesSubmit);
+  $('#ai-use-schedule').addEventListener('click', useScheduleData);
+  $('#ai-save-models').addEventListener('click', saveAiModels);
+  $('#ai-export-models').addEventListener('click', exportAiModels);
+  $('#ai-import-models').addEventListener('click', () => $('#ai-import-file').click());
+  $('#ai-import-file').addEventListener('change', importAiModels);
+  $('#ai-saved-models').addEventListener('click', handleAiSavedModelsClick);
+  refreshAiSavedModels();
   $('#arcflash-form').addEventListener('submit', handleArcFlashSubmit);
   $('#lesson-results').addEventListener('click', event => {
     const speak = event.target.closest('[data-speak]');
