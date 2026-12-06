@@ -546,6 +546,11 @@ function initialise() {
   });
   $('#notifications-button').addEventListener('click', () => showToast('No new notifications. You’re all caught up.'));
   $('#calc-form').addEventListener('submit', calculateLoad);
+  $('#arcflash-form').addEventListener('submit', handleArcFlashSubmit);
+  $('#lesson-results').addEventListener('click', event => {
+    const speak = event.target.closest('[data-speak]');
+    if (speak) speakLesson(speak.dataset.speak);
+  });
   const invalidateCalculation = () => {
     invalidateLoadSizingResult();
     clearEngineeringPlot('load-sizing-plot', 'Inputs changed; recalculate to refresh the plot.');

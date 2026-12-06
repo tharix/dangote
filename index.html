@@ -37,6 +37,7 @@
         <button class="nav-item" data-module="load-schedule"><i class="fa-solid fa-list-check"></i><span>Load Schedule</span></button>
         <button class="nav-item" data-module="motor-design"><i class="fa-solid fa-gears"></i><span>Motor Feeder Design</span></button>
         <button class="nav-item" data-module="protection-coordination"><i class="fa-solid fa-shield-halved"></i><span>Protection Coordination</span></button>
+        <button class="nav-item" data-module="arc-flash"><i class="fa-solid fa-triangle-exclamation"></i><span>Arc Flash &amp; Safety</span></button>
         <button class="nav-item" data-module="single-line"><i class="fa-solid fa-diagram-project"></i><span>Single-Line Builder</span></button>
         <button class="nav-item" data-module="renewables"><i class="fa-solid fa-solar-panel"></i><span>Renewables Lab</span></button>
         <button class="nav-item" data-module="installation"><i class="fa-solid fa-helmet-safety"></i><span>Installation Planner</span></button>
@@ -439,6 +440,34 @@
             <button class="primary-button" type="submit">Compare the example</button>
           </form>
           <article class="panel learning-result" id="coordination-result" role="status" aria-live="polite"><p class="eyebrow">Learning result</p><h3>Enter example values</h3><p>The exercise will show a basic rating comparison and remind you what it cannot determine.</p></article>
+        </section>
+
+        <section class="module" id="module-arc-flash">
+          <div class="section-heading"><div><p class="eyebrow accent">Electrical safety</p><h2>Arc flash &amp; safety</h2><p class="muted">Identify shock and arc-flash hazards and understand why an incident-energy study is required.</p></div><span class="demo-note">No incident-energy number</span></div>
+          <aside class="learning-safety"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>This tool does not calculate incident energy or an arc-flash boundary. Those require an IEEE 1584 / NFPA 70E study using the real equipment, fault study, and working conditions, performed by a qualified engineer.</p></aside>
+          <div class="feature-grid">
+            <article class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">Hazard check</p><h3>Working conditions</h3></div></div>
+              <form class="learning-form" id="arcflash-form">
+                <div class="learning-form-grid">
+                  <label for="af-voltage">Working voltage (V)<input id="af-voltage" type="number" min="1" step="1" value="400" required></label>
+                  <label for="af-fault">Available fault current (A)<input id="af-fault" type="number" min="0" step="1" value="5000"></label>
+                </div>
+                <button class="primary-button" type="submit">Assess the hazard</button>
+              </form>
+              <article class="learning-result" id="arcflash-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Enter the working voltage and fault current.</p></article>
+            </article>
+            <article class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">Study inputs</p><h3>What a real study needs</h3></div></div>
+              <ul class="muted">
+                <li>Manufacturer and equipment configuration</li>
+                <li>Utility/transformer fault levels and clearing times</li>
+                <li>Protective device type, rating, and trip curves</li>
+                <li>Working distance and enclosure dimensions</li>
+                <li>Applicable edition of IEEE 1584 / NFPA 70E</li>
+              </ul>
+            </article>
+          </div>
         </section>
 
         <section class="module" id="module-single-line">

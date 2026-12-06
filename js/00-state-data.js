@@ -7,6 +7,7 @@ const moduleTitles = {
   installation: 'Installation & commissioning record',
   verification: 'Verification practice',
   'protection-coordination': 'Protection coordination lab',
+  'arc-flash': 'Arc flash & safety',
   'single-line': 'Single-line diagram builder',
   renewables: 'Renewable energy learning lab',
   'learning-paths': 'Electrical learning paths',
