@@ -56,6 +56,8 @@
         <button class="nav-item" data-module="station-diagnostics"><i class="fa-solid fa-industry"></i><span>Power Station Lab</span></button>
         <button class="nav-item" data-module="electronics-lab"><i class="fa-solid fa-microchip"></i><span>Electronics Lab</span></button>
         <button class="nav-item" data-module="fault-diagnosis"><i class="fa-solid fa-microchip"></i><span>Fault Diagnosis AI</span></button>
+        <button class="nav-item" data-module="signal-model"><i class="fa-solid fa-wave-square"></i><span>Explainable Model</span></button>
+        <button class="nav-item" data-module="fault-challenge"><i class="fa-solid fa-bug"></i><span>Fault Challenge</span></button>
         <button class="nav-item" data-module="lessons"><i class="fa-solid fa-graduation-cap"></i><span>Lessons</span></button>
         <button class="nav-item" data-module="learning-paths"><i class="fa-solid fa-route"></i><span>Learning Paths</span></button>
         <button class="nav-item" data-module="review"><i class="fa-solid fa-clipboard-check"></i><span>Instructor Review</span></button>
@@ -715,6 +717,48 @@
           </article>
           <article class="panel data-safety-panel"><div class="panel-heading"><div><p class="eyebrow">Offline data safety</p><h3>Back up this device</h3></div></div><p class="muted">A backup includes your local projects, profile, BOQ, diagrams, and learning progress. Keep the file private and store it somewhere safe.</p><div class="button-row"><button class="secondary-button" id="export-workspace-backup"><i class="fa-solid fa-download"></i> Export full backup</button><button class="secondary-button" id="import-workspace-backup"><i class="fa-solid fa-upload"></i> Restore backup</button><input id="workspace-backup-file" type="file" accept="application/json,.json" hidden></div></article>
           <article class="panel admin-management" id="admin-management" data-role="administrator"><div class="panel-heading"><div><p class="eyebrow">Administration</p><h3>Local profile and project management</h3></div></div></article>
+        </section>
+        <section class="module" id="module-signal-model">
+          <div class="section-heading"><div><p class="eyebrow accent">On-device machine learning</p><h2>Explainable signal model</h2><p class="muted">Train a transparent nearest-centroid classifier from your own labelled examples, then classify a new signal and see which engineered features drove the decision.</p></div><span class="demo-note">Runs fully offline</span></div>
+          <aside class="learning-safety"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>This is a second, on-device model that complements the local diagnosis service. It is a teaching aid: you supply the labelled examples, so it never invents engineering data. A prediction is not a fault confirmation.</p></aside>
+          <div class="feature-grid">
+            <article class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">Training data</p><h3>Labelled examples</h3></div><div class="button-row"><button class="secondary-button" id="signal-model-demo" type="button"><i class="fa-solid fa-database"></i> Demo dataset</button><button class="secondary-button" id="signal-model-clear" type="button"><i class="fa-solid fa-trash"></i> Clear</button></div></div>
+              <ul class="example-list" id="signal-model-examples"></ul>
+              <p class="eyebrow">Add an example (raw signals)</p>
+              <form class="learning-form" id="sm-add-form">
+                <div class="learning-form-grid">
+                  <label for="sm-label">Class label<input id="sm-label" type="text" placeholder="e.g. healthy" required></label>
+                  <label for="sm-current">Current samples (A)<textarea id="sm-current" rows="2" placeholder="10, 10.2, 9.8" required></textarea></label>
+                  <label for="sm-voltage">Voltage samples (V)<textarea id="sm-voltage" rows="2" placeholder="230, 229, 231" required></textarea></label>
+                  <label for="sm-vibration">Vibration samples (mm/s)<textarea id="sm-vibration" rows="2" placeholder="0.5, 0.6, 0.4" required></textarea></label>
+                  <label for="sm-temperature">Temperature samples (°C)<textarea id="sm-temperature" rows="2" placeholder="45, 46, 44" required></textarea></label>
+                </div>
+                <button class="primary-button" type="submit">Add example</button>
+              </form>
+              <div class="button-row"><button class="primary-button" id="signal-model-train" type="button"><i class="fa-solid fa-graduation-cap"></i> Train model</button></div>
+              <p class="status-offline" id="signal-model-status">Model not trained yet.</p>
+            </article>
+            <article class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">Inference</p><h3>Classify a new signal</h3></div></div>
+              <form class="learning-form" id="sm-classify-form">
+                <div class="learning-form-grid">
+                  <label for="smc-current">Current samples (A)<textarea id="smc-current" rows="2" required></textarea></label>
+                  <label for="smc-voltage">Voltage samples (V)<textarea id="smc-voltage" rows="2" required></textarea></label>
+                  <label for="smc-vibration">Vibration samples (mm/s)<textarea id="smc-vibration" rows="2" required></textarea></label>
+                  <label for="smc-temperature">Temperature samples (°C)<textarea id="smc-temperature" rows="2" required></textarea></label>
+                </div>
+                <button class="primary-button" type="submit">Classify</button>
+              </form>
+              <article class="learning-result" id="sm-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Add labelled examples, train the model, then classify a new signal.</p></article>
+            </article>
+          </div>
+        </section>
+        <section class="module" id="module-fault-challenge">
+          <div class="section-heading"><div><p class="eyebrow accent">Diagnostic skills</p><h2>Fault-injection challenge</h2><p class="muted">Read each injected-fault scenario, choose the safest evidence-led response, then check your score, accuracy, and streak.</p></div><span class="demo-note">Qualitative — no invented readings</span></div>
+          <aside class="learning-safety"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>These scenarios are classroom exercises. Always follow approved site procedures and involve qualified personnel before working on live equipment.</p></aside>
+          <div class="challenge-scorebar"><span>Score <strong id="fc-score">—</strong></span><span>Accuracy <strong id="fc-accuracy">—</strong></span><span>Streak <strong id="fc-streak">—</strong></span><span>Best <strong id="fc-best">0</strong></span><div class="button-row"><button class="primary-button" id="fc-check" type="button">Check answers</button><button class="secondary-button" id="fc-reset" type="button">Reset</button></div></div>
+          <div class="scenario-grid" id="fault-challenge-list"></div>
         </section>
         <section class="module" id="module-library"><div class="section-heading"><div><p class="eyebrow accent">Resources</p><h2>Datasheet library</h2><p class="muted">Quick reference material for classroom demonstrations.</p></div></div><div class="library-grid"><article class="resource-card"><i class="fa-solid fa-shield-halved"></i><div><strong>Protection selection guide</strong><p>Use the calculator output as a starting point for MCB demonstrations.</p><button class="text-button" data-library-message="Protection selection guide opened">Open reference <i class="fa-solid fa-arrow-right"></i></button></div></article><article class="resource-card"><i class="fa-solid fa-cable-car"></i><div><strong>Cable installation notes</strong><p>Review the demonstration derating methods used by the academy tools.</p><button class="text-button" data-library-message="Cable installation notes opened">Open reference <i class="fa-solid fa-arrow-right"></i></button></div></article><article class="resource-card"><i class="fa-solid fa-lightbulb"></i><div><strong>Lighting circuit basics</strong><p>Practice identifying sources, switches, loads, and protective devices.</p><button class="text-button" data-library-message="Lighting circuit basics opened">Open reference <i class="fa-solid fa-arrow-right"></i></button></div></article></div></section>
       </div>

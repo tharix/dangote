@@ -966,3 +966,172 @@ function speakLesson(id) {
   const utterance = new SpeechSynthesisUtterance(`${lesson.title}. ${lesson.objective} Hint: ${lesson.hint}`);
   window.speechSynthesis.speak(utterance);
 }
+
+let signalModelExamples = [];
+let trainedSignalModel = null;
+let faultChallengeResponses = {};
+let faultChallengeResult = null;
+
+function readSignalTextareas(prefix) {
+  return {
+    current: $(`#${prefix}-current`).value,
+    voltage: $(`#${prefix}-voltage`).value,
+    vibration: $(`#${prefix}-vibration`).value,
+    temperature: $(`#${prefix}-temperature`).value
+  };
+}
+
+function renderSignalModel() {
+  const list = $('#signal-model-examples');
+  if (list) {
+    list.innerHTML = signalModelExamples.length
+      ? signalModelExamples.map((example, index) =>
+        `<li><span><strong>${escapeHtml(example.label)}</strong> · I ${example.features.current_rms} A · V ${example.features.voltage_rms} V · vib ${example.features.vibration_rms} · T ${example.features.temperature_mean} °C</span><button class="text-button" type="button" data-sm-remove="${index}"><i class="fa-solid fa-xmark"></i> Remove</button></li>`
+      ).join('')
+      : '<li class="muted">No labelled examples yet. Add your own or load the demo dataset.</li>';
+  }
+  const status = $('#signal-model-status');
+  if (status) {
+    status.textContent = trainedSignalModel
+      ? `Model trained on ${signalModelExamples.length} examples · classes: ${trainedSignalModel.classes.join(', ')}`
+      : 'Model not trained yet.';
+    status.className = trainedSignalModel ? 'status-online' : 'status-offline';
+  }
+  renderSignalModelResult();
+}
+
+function renderSignalModelResult(result) {
+  const box = $('#sm-result');
+  if (!box) return;
+  if (!result) {
+    box.innerHTML = '<p class="eyebrow">Result</p><p>Add labelled examples, train the model, then classify a new signal.</p>';
+    return;
+  }
+  if (!result.valid) {
+    box.innerHTML = `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(result.message)}</p>`;
+    return;
+  }
+  const bars = Object.entries(result.probabilities).map(([label, value]) =>
+    `<li><span>${escapeHtml(label.replace(/_/g, ' '))}</span><span class="prob-bar"><i style="width:${(value * 100).toFixed(1)}%"></i></span><span>${(value * 100).toFixed(1)}%</span></li>`
+  ).join('');
+  const drivers = result.contributions.slice(0, 4).map(item =>
+    `<li>${escapeHtml(item.feature)}: ${item.value >= 0 ? '+' : ''}${(item.value * 100).toFixed(1)}</li>`
+  ).join('');
+  box.innerHTML = `<p class="eyebrow">Result</p><h3>${escapeHtml(result.predicted.replace(/_/g, ' '))} · ${(result.confidence * 100).toFixed(1)}% confidence</h3>`
+    + `<p class="eyebrow">Class probabilities</p><ul class="prob-list">${bars}</ul>`
+    + `<p class="eyebrow">Why (feature contributions vs. runner-up)</p><ul class="muted">${drivers}</ul>`
+    + '<p class="demo-note">Contributions show which engineered features pushed the decision; they are not a physical fault confirmation.</p>';
+}
+
+function addSignalModelExample(event) {
+  event?.preventDefault?.();
+  try {
+    const features = DangoteAcademyCore.engineerSignalFeatures(readSignalTextareas('sm')).features;
+    const label = ($('#sm-label').value || '').trim();
+    if (!label) throw new Error('Enter a class label for this example.');
+    signalModelExamples.push({ label, features });
+    trainedSignalModel = null;
+    renderSignalModel();
+    showToast('Example added. Train the model when you have at least two classes.');
+  } catch (err) {
+    showToast(err instanceof Error ? err.message : 'Could not read the example signals.');
+  }
+}
+
+function trainSignalModel() {
+  trainedSignalModel = DangoteAcademyCore.trainCentroidModel(signalModelExamples);
+  renderSignalModel();
+  showToast(trainedSignalModel.valid ? 'Model trained.' : trainedSignalModel.message);
+}
+
+function loadSignalModelDemo() {
+  signalModelExamples = signalModelDemoDataset.map(example => ({ label: example.label, features: { ...example.features } }));
+  trainedSignalModel = null;
+  renderSignalModel();
+  showToast('Synthetic teaching dataset loaded (6 examples, 2 classes).');
+}
+
+function clearSignalModel() {
+  signalModelExamples = [];
+  trainedSignalModel = null;
+  renderSignalModel();
+  showToast('Model workspace cleared.');
+}
+
+function removeSignalModelExample(event) {
+  const button = event.target.closest('[data-sm-remove]');
+  if (!button) return;
+  signalModelExamples.splice(Number(button.dataset.smRemove), 1);
+  trainedSignalModel = null;
+  renderSignalModel();
+}
+
+function classifySignal(event) {
+  event?.preventDefault?.();
+  try {
+    const features = DangoteAcademyCore.engineerSignalFeatures(readSignalTextareas('smc')).features;
+    renderSignalModelResult(DangoteAcademyCore.classifySignal(trainedSignalModel, features));
+  } catch (err) {
+    renderSignalModelResult({ valid: false, message: err instanceof Error ? err.message : 'Could not read the signal.' });
+  }
+}
+
+function renderFaultChallenge() {
+  const list = $('#fault-challenge-list');
+  if (list) {
+    list.innerHTML = faultChallengeScenarios.map(scenario => {
+      const chosen = faultChallengeResponses[scenario.id];
+      const graded = faultChallengeResult && faultChallengeResult.valid;
+      const options = scenario.options.map((option, answer) => {
+        const isChosen = chosen === answer;
+        const isCorrect = graded && answer === scenario.answer;
+        const classes = ['scenario-option'];
+        if (isCorrect) classes.push('correct');
+        else if (isChosen) classes.push('incorrect');
+        return `<button class="${classes.join(' ')}" type="button" data-fc="${scenario.id}" data-answer="${answer}" ${graded ? 'disabled' : ''}>${escapeHtml(option)}</button>`;
+      }).join('');
+      const feedback = graded
+        ? `<p class="scenario-feedback">${chosen === scenario.answer ? 'Correct. ' : 'Review. '}${escapeHtml(scenario.rationale)}</p>`
+        : '';
+      return `<article class="scenario-card"><span class="tag">Injected: ${escapeHtml(scenario.injected)}</span><h3>${escapeHtml(scenario.title)}</h3><p>${escapeHtml(scenario.symptom)}</p><div class="scenario-options">${options}</div>${feedback}</article>`;
+    }).join('');
+  }
+  const score = $('#fc-score');
+  const accuracy = $('#fc-accuracy');
+  const streak = $('#fc-streak');
+  const best = $('#fc-best');
+  let bestScore = 0;
+  try { bestScore = Number(localStorage.getItem('dangote-academy-fault-challenge-best')) || 0; } catch {}
+  if (score) score.textContent = faultChallengeResult ? String(faultChallengeResult.score) : '—';
+  if (accuracy) accuracy.textContent = faultChallengeResult ? `${(faultChallengeResult.accuracy * 100).toFixed(0)}%` : '—';
+  if (streak) streak.textContent = faultChallengeResult ? String(faultChallengeResult.streak) : '—';
+  if (best) best.textContent = String(bestScore);
+}
+
+function answerFaultChallenge(event) {
+  const button = event.target.closest('[data-fc]');
+  if (!button || button.disabled || faultChallengeResult) return;
+  faultChallengeResponses[button.dataset.fc] = Number(button.dataset.answer);
+  renderFaultChallenge();
+}
+
+function checkFaultChallenge() {
+  const answered = faultChallengeScenarios.every(scenario => faultChallengeResponses[scenario.id] !== undefined);
+  if (!answered) {
+    showToast('Answer every scenario before checking.');
+    return;
+  }
+  faultChallengeResult = DangoteAcademyCore.evaluateChallenge(faultChallengeScenarios, faultChallengeResponses);
+  try {
+    const best = Number(localStorage.getItem('dangote-academy-fault-challenge-best')) || 0;
+    if (faultChallengeResult.score > best) localStorage.setItem('dangote-academy-fault-challenge-best', String(faultChallengeResult.score));
+  } catch {}
+  renderFaultChallenge();
+  showToast(`Score ${faultChallengeResult.score} · best streak ${faultChallengeResult.bestStreak}.`);
+}
+
+function resetFaultChallenge() {
+  faultChallengeResponses = {};
+  faultChallengeResult = null;
+  renderFaultChallenge();
+}
