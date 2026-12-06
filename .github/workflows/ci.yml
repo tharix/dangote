@@ -20,5 +20,6 @@ jobs:
       - run: npm test
       - run: npm run check
       - run: npm run build
+      - run: npm run check:size
       - run: npx playwright install chromium
       - run: npm run test:browser
