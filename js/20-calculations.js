@@ -892,3 +892,52 @@ async function exportInspectionSchedulePdf() {
   doc.save('Inspection_Test_Schedule.pdf');
   showToast('Inspection & test PDF exported.');
 }
+
+function setLearningResult(id, heading, message) {
+  const el = $('#' + id);
+  if (el) el.innerHTML = `<p class="eyebrow">Result</p><h3>${escapeHtml(heading)}</h3><p>${escapeHtml(message)}</p>`;
+}
+
+function handleThdSubmit(event) {
+  event?.preventDefault?.();
+  const harmonics = $('#thd-harmonics').value.split(',').map(value => value.trim()).filter(Boolean);
+  const result = DangoteAcademyCore.calculateHarmonicDistortion({ fundamental: $('#thd-fundamental').value, harmonics });
+  setLearningResult('thd-result', !result.valid ? 'Review inputs' : (result.withinLimit ? 'Within limit' : 'Exceeds limit'), result.message);
+}
+
+function handleVfdSubmit(event) {
+  event?.preventDefault?.();
+  const result = DangoteAcademyCore.calculateVfdSavings({
+    motorKw: $('#vfd-kw').value, hoursPerYear: $('#vfd-hours').value,
+    loadFraction: $('#vfd-load').value, tariff: $('#vfd-tariff').value
+  });
+  setLearningResult('vfd-result', result.valid ? 'Potential savings' : 'Review inputs', result.message);
+}
+
+function handlePvSubmit(event) {
+  event?.preventDefault?.();
+  const result = DangoteAcademyCore.calculatePvArray({
+    panelW: $('#pv-watts').value, panelCount: $('#pv-count').value,
+    peakSunHours: $('#pv-sun').value, dailyLoadKwh: $('#pv-load').value,
+    batteryKwh: $('#pv-battery').value, autonomyDays: $('#pv-autonomy').value
+  });
+  setLearningResult('pv-result', result.valid ? 'System estimate' : 'Review inputs', result.message);
+}
+
+function handleEvSubmit(event) {
+  event?.preventDefault?.();
+  const result = DangoteAcademyCore.calculateEvCharging({
+    chargerKw: $('#ev-kw').value, count: $('#ev-count').value,
+    diversity: $('#ev-diversity').value, supplyKva: $('#ev-supply').value
+  });
+  setLearningResult('ev-result', !result.valid ? 'Review inputs' : (result.withinSupply ? 'Within supply' : 'Exceeds supply'), result.message);
+}
+
+function handleGensetSubmit(event) {
+  event?.preventDefault?.();
+  const result = DangoteAcademyCore.calculateGenset({
+    loadKva: $('#genset-load').value,
+    largestMotorStartKva: $('#genset-motor').value, margin: $('#genset-margin').value
+  });
+  setLearningResult('genset-result', result.valid ? 'Recommended rating' : 'Review inputs', result.message);
+}

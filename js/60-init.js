@@ -574,6 +574,11 @@ function initialise() {
   $('#export-it-csv').addEventListener('click', exportInspectionScheduleCsv);
   $('#export-it-pdf').addEventListener('click', exportInspectionSchedulePdf);
   $('#export-boq-csv').addEventListener('click', exportBoqCsv);
+  $('#thd-form').addEventListener('submit', handleThdSubmit);
+  $('#vfd-form').addEventListener('submit', handleVfdSubmit);
+  $('#pv-form').addEventListener('submit', handlePvSubmit);
+  $('#ev-form').addEventListener('submit', handleEvSubmit);
+  $('#genset-form').addEventListener('submit', handleGensetSubmit);
   const invalidateCalculation = () => {
     invalidateLoadSizingResult();
     clearEngineeringPlot('load-sizing-plot', 'Inputs changed; recalculate to refresh the plot.');

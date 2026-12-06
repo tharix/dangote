@@ -10,6 +10,7 @@ const moduleTitles = {
   compliance: 'Design & compliance',
   'single-line': 'Single-line diagram builder',
   renewables: 'Renewable energy learning lab',
+  'energy-drives': 'Energy & drives lab',
   'learning-paths': 'Electrical learning paths',
   components: 'Component selection wizard',
   boq: 'Bill of quantities',
