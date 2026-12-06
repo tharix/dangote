@@ -569,6 +569,10 @@ function initialise() {
     showToast(dark ? 'Light mode enabled.' : 'Dark mode enabled.');
   });
   $('#calc-form').addEventListener('submit', calculateLoad);
+  let savedLang = 'en';
+  try { savedLang = localStorage.getItem('dangote-academy-lang') || 'en'; } catch {}
+  applyLanguage(savedLang);
+  $('#lang-select')?.addEventListener('change', event => applyLanguage(event.target.value));
   $('#pfc-form').addEventListener('submit', handlePfcSubmit);
   $('#zs-form').addEventListener('submit', handleZsSubmit);
   $('#export-it-csv').addEventListener('click', exportInspectionScheduleCsv);

@@ -928,4 +928,109 @@ const faultChallengeScenarios = [
     answer: 1,
     rationale: 'A stuck input is almost always a field wiring or device fault. The field device and cabling must be inspected; forcing it in software hides the fault.'
   }
-];
+];
+const i18nMessages = {
+  en: {
+    'label.workspace': 'Workspace', 'label.tools': 'Engineering tools',
+    'top.training': 'Training operations', 'top.find': 'Find a tool',
+    'nav.dashboard': 'Dashboard', 'nav.calculators': 'Load & Cable Sizing',
+    'nav.load-schedule': 'Load Schedule', 'nav.motor-design': 'Motor Feeder Design',
+    'nav.protection-coordination': 'Protection Coordination', 'nav.compliance': 'Design & Compliance',
+    'nav.arc-flash': 'Arc Flash & Safety', 'nav.single-line': 'Single-Line Builder',
+    'nav.renewables': 'Renewables Lab', 'nav.energy-drives': 'Energy & Drives',
+    'nav.installation': 'Installation Planner', 'nav.components': 'Component Selector',
+    'nav.boq': 'BOQ Generator', 'nav.circuit-builder': 'Circuit Builder',
+    'nav.plc-lab': 'PLC Simulator', 'nav.motor-starter': 'Motor Starter Lab',
+    'nav.verification': 'Verification Practice', 'nav.troubleshooting': 'Troubleshooting',
+    'nav.station-diagnostics': 'Power Station Lab', 'nav.electronics-lab': 'Electronics Lab',
+    'nav.fault-diagnosis': 'Fault Diagnosis AI', 'nav.signal-model': 'Explainable Model',
+    'nav.fault-challenge': 'Fault Challenge', 'nav.lessons': 'Lessons',
+    'nav.learning-paths': 'Learning Paths', 'nav.review': 'Instructor Review',
+    'nav.profile': 'Profile', 'nav.library': 'Datasheet Library',
+    'sm.title': 'Explainable signal model',
+    'sm.intro': 'Train a transparent nearest-centroid classifier from your own labelled examples, then classify a new signal and see which engineered features drove the decision.',
+    'fc.title': 'Fault-injection challenge',
+    'fc.intro': 'Read each injected-fault scenario, choose the safest evidence-led response, then check your score, accuracy, and streak.'
+  },
+  ha: {
+    'label.workspace': 'Wurin aiki', 'label.tools': "Kayan injiniya",
+    'top.training': 'Ayyukan horo', 'top.find': 'Nemo kayan',
+    'nav.dashboard': 'Dashboard', 'nav.calculators': 'Nauyin & girman waya',
+    'nav.load-schedule': 'Tsarin nauyi', 'nav.motor-design': 'Zanen ciyar da mota',
+    'nav.protection-coordination': 'Tsarin karewa', 'nav.compliance': "Zane & bin ka'idoji",
+    'nav.arc-flash': 'Wutar arc & tsaro', 'nav.single-line': 'Mai gina layi daya',
+    'nav.renewables': 'Dakin makamashi sabuntawa', 'nav.energy-drives': 'Makamashi & injina',
+    'nav.signal-model': 'Samfurin bayani', 'nav.fault-challenge': 'Kalubalen matsala',
+    'nav.lessons': 'Darussa', 'nav.learning-paths': 'Hanyoyin koyo',
+    'nav.components': 'Zaben kayan', 'nav.boq': 'Lissafin adadi',
+    'nav.circuit-builder': 'Mai gina zobe', 'nav.plc-lab': 'PLC Ladder Logic',
+    'nav.troubleshooting': 'Neman matsala', 'nav.station-diagnostics': 'Nazarin tasha',
+    'nav.electronics-lab': 'Dakin lantarki', 'nav.fault-diagnosis': 'Ganin matsala AI',
+    'nav.library': 'Labarin bayani', 'nav.review': 'Binciken malami', 'nav.profile': 'Bayanin offline',
+    'sm.title': 'Samfurin siginar bayani',
+    'sm.intro': 'Yi amfani da samfurin da ka ba da alama, sannan a rarraba sabuwar sigina tare da nuna wadannan halaye suka yi tasiri.',
+    'fc.title': 'Kalubalen saka matsala',
+    'fc.intro': 'Karanta kowane yanayin da aka saka, zabi mafi amincin amsa, sannan a duba maki daidaito da jerin.'
+  },
+  yo: {
+    'label.workspace': 'Opo i??', 'label.tools': 'Ohun ?gun',
+    'top.training': 'I?? ?k?', 'top.find': 'Wá ohun',
+    'nav.dashboard': 'Dashboard', 'nav.calculators': 'Ife & iw?n waya',
+    'nav.load-schedule': 'Ipin ife', 'nav.motor-design': 'Apa ifipani motor',
+    'nav.protection-coordination': 'Ilana ominira', 'nav.compliance': 'Apa & ibele',
+    'nav.arc-flash': 'Tanran arc & aabo', 'nav.single-line': 'Olupin ona ?kan',
+    'nav.renewables': 'Lab agbona tuntun', 'nav.energy-drives': 'Agbona & aw?n ofa',
+    'nav.signal-model': 'Aworan itupalotede', 'nav.fault-challenge': 'Ogun esubi',
+    'nav.lessons': 'Eko', 'nav.learning-paths': 'Ona ?k?',
+    'nav.components': 'Iyan aaye', 'nav.boq': 'Owo ohun',
+    'nav.circuit-builder': 'Olupin ehin', 'nav.plc-lab': 'PLC Ladder Logic',
+    'nav.troubleshooting': 'Wadi esubi', 'nav.station-diagnostics': 'Abo ile itura',
+    'nav.electronics-lab': 'Lab emi', 'nav.fault-diagnosis': 'Ojute esubi AI',
+    'nav.library': 'Ife kiko data', 'nav.review': 'Abo oluko', 'nav.profile': 'Ogo offline',
+    'sm.title': 'Aworan itan asiwere',
+    'sm.intro': 'Ko ere itupalotede lati awon apeere re, lehinna se asiwere aaye tuntun ati rii awon eya ti o se pinnu.',
+    'fc.title': 'Ogun fifun esubi',
+    'fc.intro': 'Ka ka si akon? esubi kokan, yan aaboju ti o ni aabo jul?, lehinna say?wo akongi, ominira, ati asan.'
+  },
+  ig: {
+    'label.workspace': 'Ebe ?r?', 'label.tools': 'Ngwa injinia',
+    'top.training': '?r? ?m?ta', 'top.find': 'Ch?ta ngwa',
+    'nav.dashboard': 'Dashboard', 'nav.calculators': 'Ibu & nhazi waya',
+    'nav.load-schedule': 'Ndep?ta ibu', 'nav.motor-design': 'Nhazi mee motor',
+    'nav.protection-coordination': 'Nhazi nchedo', 'nav.compliance': 'Nhazi & ?tinye iwu',
+    'nav.arc-flash': '?k? arc & nchebe', 'nav.single-line': 'Onye nr? otu ah?r?',
+    'nav.renewables': 'Nl?r? mm?? ike ?h?r?', 'nav.energy-drives': 'Ike & mee',
+    'nav.signal-model': 'Mkpisi anya nk?wa', 'nav.fault-challenge': 'Ihe ?ma aka nsogbu',
+    'nav.lessons': 'Ihe ?m?ta', 'nav.learning-paths': '?z? ?m?ta',
+    'nav.components': 'Nh?r? ngwa', 'nav.boq': 'Akw?kw? ?gw?',
+    'nav.circuit-builder': 'Onye nr? circuit', 'nav.plc-lab': 'PLC Ladder Logic',
+    'nav.troubleshooting': 'Ido nsogbu', 'nav.station-diagnostics': 'Nch?p? station',
+    'nav.electronics-lab': 'Nl?r? elektroniks', 'nav.fault-diagnosis': '?mata nsogbu AI',
+    'nav.library': 'Akw?kw? data', 'nav.review': 'Nlele onye nkuzi', 'nav.profile': 'Profa?l? offline',
+    'sm.title': 'Mkpisi ?k? akara nk?wa',
+    'sm.intro': 'Z?? ihe nl?r? site na ihe at? g?, mgbe ah? kewaa akara ?h?r? ma h? ka njirimara si emet?ta mkpebi.',
+    'fc.title': 'Ihe ?ma aka itinye nsogbu',
+    'fc.intro': 'G?? ? b?la ?r? nsogbu, h?r? nzaghachi kachas? nchebe, mgbe ah? lelee akara, ziri ezi, na usoro.'
+  }
+};
+
+let currentLang = 'en';
+function t(key) {
+  const pack = i18nMessages[currentLang] || i18nMessages.en;
+  return (pack && pack[key]) || i18nMessages.en[key] || key;
+}
+function applyLanguage(lang) {
+  currentLang = i18nMessages[lang] ? lang : 'en';
+  try { localStorage.setItem('dangote-academy-lang', currentLang); } catch {}
+  document.documentElement.lang = currentLang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('.nav-item').forEach(el => {
+    const span = el.querySelector('span');
+    if (span) span.textContent = t('nav.' + el.dataset.module);
+  });
+  const active = document.querySelector('.nav-item.active');
+  const title = $('#module-title');
+  if (title && active) title.textContent = t('nav.' + active.dataset.module);
+  const sel = $('#lang-select');
+  if (sel) sel.value = currentLang;
+}
