@@ -762,9 +762,15 @@
   ];
 
   function parseSignalChannel(values, label) {
-    const samples = Array.isArray(values) ? values.map(Number) : [];
-    if (!samples.length || samples.some(value => !Number.isFinite(value))) {
+    const tokens = (Array.isArray(values) ? values.map(String) : String(values ?? '').split(/[,\s]+/))
+      .map(token => token.trim())
+      .filter(token => token !== '');
+    if (!tokens.length || tokens.length > 100000) {
       throw new Error(`${label} must be a non-empty list of finite numbers.`);
+    }
+    const samples = tokens.map(Number);
+    if (samples.some(value => !Number.isFinite(value))) {
+      throw new Error(`${label} contains a value that is not a finite number.`);
     }
     return samples;
   }
