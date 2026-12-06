@@ -910,6 +910,72 @@
     };
   }
 
+  const transformerRatings = [5, 7.5, 10, 15, 20, 25, 30, 40, 50, 63, 75, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500];
+  const upsRatings = [1, 2, 3, 5, 6, 10, 15, 20, 30, 40, 50, 60, 80, 100, 120, 160, 200];
+
+  function nextStandard(value, ratings) {
+    return ratings.find(rating => rating >= value) || ratings[ratings.length - 1];
+  }
+
+  function calculateTransformerSizing(input = {}) {
+    const loadKva = Number(input.loadKva);
+    const ambientC = Number(input.ambientC ?? 30);
+    const altitudeM = Number(input.altitudeM ?? 1000);
+    const harmonicFactor = Number(input.harmonicFactor ?? 1);
+    const growth = Number(input.growth ?? 0);
+    const valid = Number.isFinite(loadKva) && loadKva > 0 &&
+      Number.isFinite(ambientC) && Number.isFinite(altitudeM) &&
+      Number.isFinite(harmonicFactor) && harmonicFactor >= 1 && Number.isFinite(growth) && growth >= 0;
+    if (!valid) {
+      return { valid: false, message: 'Enter a positive load, and factors within range (harmonic ≥ 1, growth ≥ 0).' };
+    }
+    const ambientFactor = ambientC > 30 ? Math.max(0.5, 1 - 0.01 * (ambientC - 30)) : 1;
+    const altitudeFactor = altitudeM > 1000 ? Math.max(0.5, 1 - 0.0003 * (altitudeM - 1000)) : 1;
+    const deratedRequired = loadKva * (1 + growth) * harmonicFactor / (ambientFactor * altitudeFactor);
+    const recommendedKva = nextStandard(deratedRequired, transformerRatings);
+    return {
+      valid: true,
+      ambientFactor: round(ambientFactor, 3),
+      altitudeFactor: round(altitudeFactor, 3),
+      requiredKva: round(deratedRequired, 2),
+      recommendedKva,
+      message: `Select at least a ${recommendedKva} kVA transformer (${round(deratedRequired, 1)} kVA required after ambient, altitude, harmonic and growth factors).`
+    };
+  }
+
+  function calculateUpsSizing(input = {}) {
+    const loadW = Number(input.loadW);
+    const pf = Number(input.pf ?? 0.9);
+    const efficiency = Number(input.efficiency ?? 0.9);
+    const autonomyMinutes = Number(input.autonomyMinutes ?? 10);
+    const batteryVoltage = Number(input.batteryVoltage ?? 48);
+    const batteryAh = Number(input.batteryAh ?? 100);
+    const depthOfDischarge = Number(input.depthOfDischarge ?? 0.8);
+    const valid = Number.isFinite(loadW) && loadW > 0 &&
+      Number.isFinite(pf) && pf > 0 && pf <= 1 &&
+      Number.isFinite(efficiency) && efficiency > 0 && efficiency <= 1 &&
+      Number.isFinite(autonomyMinutes) && autonomyMinutes > 0 &&
+      Number.isFinite(batteryVoltage) && batteryVoltage > 0 &&
+      Number.isFinite(batteryAh) && batteryAh > 0 &&
+      Number.isFinite(depthOfDischarge) && depthOfDischarge > 0 && depthOfDischarge <= 1;
+    if (!valid) {
+      return { valid: false, message: 'Enter a positive load and ratios within range (pf, efficiency, DoD ≤ 1).' };
+    }
+    const loadVa = loadW / pf;
+    const recommendedUpsKva = nextStandard(loadVa / 1000, upsRatings);
+    const energyWh = loadW * (autonomyMinutes / 60) / (efficiency * depthOfDischarge);
+    const requiredBatteryAh = energyWh / batteryVoltage;
+    const strings = Math.ceil(requiredBatteryAh / batteryAh);
+    return {
+      valid: true,
+      loadVa: round(loadVa, 1),
+      recommendedUpsKva,
+      requiredBatteryAh: round(requiredBatteryAh, 1),
+      strings,
+      message: `Use at least a ${recommendedUpsKva} kVA UPS and ${strings} × ${batteryAh} Ah battery string(s) for ${autonomyMinutes} min autonomy.`
+    };
+  }
+
   return {
     calculateLoadSizing, calculateScheduleSizing, calculateMotorDesign,
     calculateLedResistor, calculateTransistorBaseResistor,
@@ -921,6 +987,7 @@
     calculateEvCharging, calculateGenset,
     scheduleReview, assessArcFlashRisk,
     engineerSignalFeatures, trainCentroidModel, classifySignal, evaluateChallenge,
-    signalFeatureKeys
+    signalFeatureKeys,
+    calculateTransformerSizing, calculateUpsSizing
   };
 }));

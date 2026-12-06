@@ -615,3 +615,50 @@ test('language selector translates navigation and persists the choice', async ({
   await expect(page.locator('.nav-item[data-module="signal-model"] span')).toHaveText('Explainable Model');
   expect(errors).toEqual([]);
 });
+
+test('design and compliance module sizes PFC, checks Zs and renders the I&T schedule', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="compliance"]').click();
+  await expect(page.locator('#it-schedule-body tr')).toHaveCount(10);
+  await page.locator('#pfc-form button[type="submit"]').click();
+  await expect(page.locator('#pfc-result')).toContainText('Capacitor sizing');
+  await page.locator('#zs-form button[type="submit"]').click();
+  await expect(page.locator('#zs-result')).toContainText('Within limit');
+  expect(errors).toEqual([]);
+});
+
+test('energy and drives module reports THD, VSD, PV, EV and genset results', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="energy-drives"]').click();
+  await page.fill('#thd-fundamental', '100');
+  await page.fill('#thd-harmonics', '10, 20, 30');
+  await page.locator('#thd-form button[type="submit"]').click();
+  await expect(page.locator('#thd-result')).toContainText('Exceeds limit');
+  await page.locator('#vfd-form button[type="submit"]').click();
+  await expect(page.locator('#vfd-result')).toContainText('Potential savings');
+  await page.locator('#pv-form button[type="submit"]').click();
+  await expect(page.locator('#pv-result')).toContainText('System estimate');
+  await page.locator('#ev-form button[type="submit"]').click();
+  await expect(page.locator('#ev-result')).toContainText('Within supply');
+  await page.locator('#genset-form button[type="submit"]').click();
+  await expect(page.locator('#genset-result')).toContainText('Recommended rating');
+  expect(errors).toEqual([]);
+});
+
+test('arc flash module flags hazards and requires a study, never an incident-energy number', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="arc-flash"]').click();
+  await page.locator('#arcflash-form button[type="submit"]').click();
+  await expect(page.locator('#arcflash-result')).toContainText('study required');
+  await page.fill('#af-voltage', '24');
+  await page.fill('#af-fault', '0');
+  await page.locator('#arcflash-form button[type="submit"]').click();
+  await expect(page.locator('#arcflash-result')).toContainText('Lower shock risk');
+  expect(errors).toEqual([]);
+});

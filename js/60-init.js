@@ -583,6 +583,8 @@ function initialise() {
   $('#pv-form').addEventListener('submit', handlePvSubmit);
   $('#ev-form').addEventListener('submit', handleEvSubmit);
   $('#genset-form').addEventListener('submit', handleGensetSubmit);
+  $('#transformer-form').addEventListener('submit', handleTransformerSubmit);
+  $('#ups-form').addEventListener('submit', handleUpsSubmit);
   $('#arcflash-form').addEventListener('submit', handleArcFlashSubmit);
   $('#lesson-results').addEventListener('click', event => {
     const speak = event.target.closest('[data-speak]');
