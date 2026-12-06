@@ -35,11 +35,14 @@ _STOP_WORDS = {
 
 def _xml_text(data: bytes, tag_suffix: str) -> List[str]:
     root = ET.fromstring(data)
-    return [
-        "".join(node.itertext()).strip()
-        for node in root.iter()
-        if node.tag.endswith(tag_suffix) and "".join(node.itertext()).strip()
-    ]
+    parts: List[str] = []
+    for node in root.iter():
+        if not node.tag.endswith(tag_suffix):
+            continue
+        text = "".join(node.itertext()).strip()
+        if text:
+            parts.append(text)
+    return parts
 
 
 def _read_archive_member(archive: zipfile.ZipFile, name: str) -> bytes:

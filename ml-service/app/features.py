@@ -15,37 +15,39 @@ SAMPLING_RATES = {
 }
 
 
-def _rms(x: np.ndarray) -> float:
-    return float(np.sqrt(np.mean(x ** 2)))
-
-
 def _time_domain_features(x: np.ndarray) -> Dict[str, float]:
     x = np.asarray(x, dtype=float)
     mean = float(np.mean(x))
     std = float(np.std(x))
-    rms = _rms(x)
-    abs_mean = float(np.mean(np.abs(x)))
+    sq = x ** 2
+    abs_x = np.abs(x)
+    abs_mean = float(np.mean(abs_x))
+    max_x = float(np.max(x))
+    min_x = float(np.min(x))
+    max_abs = float(np.max(abs_x))
+    rms = float(np.sqrt(np.mean(sq)))
     feats: Dict[str, float] = {
         "rms": rms,
         "mean": mean,
         "std": std,
         "var": float(std ** 2),
-        "max": float(np.max(x)),
-        "min": float(np.min(x)),
-        "peak_to_peak": float(np.max(x) - np.min(x)),
-        "crest_factor": float(np.max(np.abs(x)) / rms) if rms else 0.0,
-        "impulse_factor": float(np.max(np.abs(x)) / abs_mean) if abs_mean else 0.0,
+        "max": max_x,
+        "min": min_x,
+        "peak_to_peak": float(max_x - min_x),
+        "crest_factor": float(max_abs / rms) if rms else 0.0,
+        "impulse_factor": float(max_abs / abs_mean) if abs_mean else 0.0,
         "shape_factor": float(rms / abs_mean) if abs_mean else 0.0,
         "kurtosis": 0.0,
         "skewness": 0.0,
         "zcr": 0.0,
-        "energy": float(np.sum(x ** 2)),
+        "energy": float(np.sum(sq)),
         "abs_mean": abs_mean,
     }
     n = x.size
     if n > 1 and std > 0:
-        feats["kurtosis"] = float(np.mean(((x - mean) / std) ** 4) - 3.0)
-        feats["skewness"] = float(np.mean(((x - mean) / std) ** 3))
+        z = (x - mean) / std
+        feats["kurtosis"] = float(np.mean(z ** 4) - 3.0)
+        feats["skewness"] = float(np.mean(z ** 3))
     signs = np.sign(x)
     signs[signs == 0] = 1
     feats["zcr"] = float(np.sum(signs[:-1] != signs[1:]) / max(n - 1, 1))

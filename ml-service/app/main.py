@@ -54,6 +54,7 @@ FAULT_CLASSES = [
 _model: Any = None
 _scaler: Any = None
 _feature_names: List[str] = []
+_top_feature_indices: List[int] = []
 logger = logging.getLogger(__name__)
 
 
@@ -62,7 +63,7 @@ class StrictModel(BaseModel):
 
 
 def load_artifacts() -> None:
-    global _model, _scaler, _feature_names
+    global _model, _scaler, _feature_names, _top_feature_indices
     model_path = os.path.join(MODELS_DIR, "random_forest_model.joblib")
     scaler_path = os.path.join(MODELS_DIR, "random_forest_scaler.joblib")
     metrics_path = os.path.join(MODELS_DIR, "random_forest_metrics.json")
@@ -75,6 +76,11 @@ def load_artifacts() -> None:
         with open(metrics_path) as f:
             metrics = json.load(f)
         _feature_names = list(metrics.get("feature_names", []))
+    importances = getattr(_model, "feature_importances_", None)
+    if importances is not None and _feature_names and len(importances) == len(_feature_names):
+        _top_feature_indices = [int(i) for i in np.argsort(importances)[-8:][::-1]]
+    else:
+        _top_feature_indices = []
 
 
 @app.on_event("startup")
@@ -498,11 +504,12 @@ def diagnose(input: SignalInput) -> DiagnosisResponse:
     class_probs = {FAULT_CLASSES[i]: float(p) for i, p in enumerate(probs) if i < len(FAULT_CLASSES)}
 
     top_features = []
-    if _feature_names:
+    if _feature_names and _top_feature_indices:
         importances = getattr(_model, "feature_importances_", None)
-        if importances is not None and len(importances) == len(_feature_names):
-            idx = np.argsort(importances)[-8:][::-1]
-            top_features = [[_feature_names[i], float(importances[i])] for i in idx]
+        if importances is not None:
+            top_features = [
+                [_feature_names[i], float(importances[i])] for i in _top_feature_indices
+            ]
 
     normal_id = FAULT_CLASSES.index("normal")
     anomaly_score = float(1.0 - class_probs.get("normal", 0.0))
