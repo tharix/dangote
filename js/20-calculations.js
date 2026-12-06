@@ -1088,12 +1088,12 @@ function renderFaultChallenge() {
         const classes = ['scenario-option'];
         if (isCorrect) classes.push('correct');
         else if (isChosen) classes.push('incorrect');
-        return `<button class="${classes.join(' ')}" type="button" data-fc="${scenario.id}" data-answer="${answer}" ${graded ? 'disabled' : ''}>${escapeHtml(option)}</button>`;
+        return `<button class="${classes.join(' ')}" type="button" data-fc="${scenario.id}" data-answer="${answer}" aria-pressed="${isChosen ? 'true' : 'false'}" ${graded ? 'disabled' : ''}>${escapeHtml(option)}</button>`;
       }).join('');
       const feedback = graded
         ? `<p class="scenario-feedback">${chosen === scenario.answer ? 'Correct. ' : 'Review. '}${escapeHtml(scenario.rationale)}</p>`
         : '';
-      return `<article class="scenario-card"><span class="tag">Injected: ${escapeHtml(scenario.injected)}</span><h3>${escapeHtml(scenario.title)}</h3><p>${escapeHtml(scenario.symptom)}</p><div class="scenario-options">${options}</div>${feedback}</article>`;
+      return `<article class="scenario-card" role="listitem"><span class="tag">Injected: ${escapeHtml(scenario.injected)}</span><h3>${escapeHtml(scenario.title)}</h3><p>${escapeHtml(scenario.symptom)}</p><div class="scenario-options">${options}</div>${feedback}</article>`;
     }).join('');
   }
   const score = $('#fc-score');

@@ -953,7 +953,8 @@ const i18nMessages = {
     'sm.intro': 'Train a transparent nearest-centroid classifier from your own labelled examples, then classify a new signal and see which engineered features drove the decision.',
     'fc.title': 'Fault-injection challenge',
     'fc.intro': 'Read each injected-fault scenario, choose the safest evidence-led response, then check your score, accuracy, and streak.',
-    'bs.intro': 'Size a distribution transformer with ambient, altitude, harmonic and growth factors, and a UPS with battery autonomy.'
+    'bs.intro': 'Size a distribution transformer with ambient, altitude, harmonic and growth factors, and a UPS with battery autonomy.',
+    'btn.demo': 'Demo dataset', 'btn.clear': 'Clear', 'btn.addExample': 'Add example', 'btn.train': 'Train model', 'btn.classify': 'Classify', 'btn.check': 'Check answers', 'btn.reset': 'Reset', 'btn.sizeTx': 'Size the transformer', 'btn.sizeUps': 'Size the UPS'.replace(/^/, '')
   },
   ha: {
     'label.workspace': 'Wurin aiki', 'label.tools': "Kayan injiniya",
@@ -975,7 +976,8 @@ const i18nMessages = {
     'fc.title': 'Kalubalen saka matsala',
     'fc.intro': 'Karanta kowane yanayin da aka saka, zabi mafi amincin amsa, sannan a duba maki daidaito da jerin.',
     'nav.backup-supply': 'Transformer & UPS',
-    'bs.intro': 'Yi girman transformer da abubuwan da ke shafar sa, da kuma UPS da isasshen batir.'
+    'bs.intro': 'Yi girman transformer da abubuwan da ke shafar sa, da kuma UPS da isasshen batir.',
+    'btn.demo': 'Shafin bayani', 'btn.clear': 'Share', 'btn.addExample': 'Kara misali', 'btn.train': 'Horar da samfuri', 'btn.classify': 'Rarraba', 'btn.check': 'Duba amsa', 'btn.reset': 'Sake', 'btn.sizeTx': 'Yi girman transformer', 'btn.sizeUps': 'Yi girman UPS'
   },
   yo: {
     'label.workspace': 'Opo ise', 'label.tools': 'Ohun egun',
@@ -997,7 +999,8 @@ const i18nMessages = {
     'sm.intro': 'Ko ere itupalotede lati awon apeere re, lehinna se asiwere aaye tuntun ati rii awon eya ti o se pinnu.',
     'fc.title': 'Ogun fifun esubi',
     'fc.intro': 'Ka ka si akono esubi kokan, yan aaboju ti o ni aabo julo, lehinna sayewo akongi, ominira, ati asan.',
-    'bs.intro': 'Tun transformer nipin eko agbegbe ati UPS pelu agbara batiri to to.'
+    'bs.intro': 'Tun transformer nipin eko agbegbe ati UPS pelu agbara batiri to to.',
+    'btn.demo': 'Apeere data', 'btn.clear': 'Pa', 'btn.addExample': 'Fi apeere', 'btn.train': 'Ko ere', 'btn.classify': 'Se asiwere', 'btn.check': 'Sayewo esi', 'btn.reset': 'Tun', 'btn.sizeTx': 'Tun transformer', 'btn.sizeUps': 'Tun UPS'
   },
   ig: {
     'label.workspace': 'Ebe oru', 'label.tools': 'Ngwa injinia',
@@ -1019,7 +1022,8 @@ const i18nMessages = {
     'sm.intro': 'Zuo ihe nlo ru site na ihe atu gi, mgbe ahu kewaa akara ohu ru ma hu ka njirimara si emeta mkpebi.',
     'fc.title': 'Ihe ima aka itinye nsogbu',
     'fc.intro': 'Guo o bula oru nsogbu, ho ro nzaghachi kachasị nchebe, mgbe ahu lelee akara, ziri ezi, na usoro.',
-    'bs.intro': 'Tun transformer na ibu nkesa na UPS na ndu batri.'
+    'bs.intro': 'Tun transformer na ibu nkesa na UPS na ndu batri.',
+    'btn.demo': 'Ihe atu data', 'btn.clear': 'Hichapu', 'btn.addExample': 'Tinye ihe atu', 'btn.train': 'Zuo ihe nlo ru', 'btn.classify': 'Kewaa', 'btn.check': 'Lelee nzaghachi', 'btn.reset': 'Teta', 'btn.sizeTx': 'Tun transformer', 'btn.sizeUps': 'Tun UPS'
   }
 };
 

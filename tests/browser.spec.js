@@ -662,3 +662,21 @@ test('arc flash module flags hazards and requires a study, never an incident-ene
   await expect(page.locator('#arcflash-result')).toContainText('Lower shock risk');
   expect(errors).toEqual([]);
 });
+
+test('service worker precaches every js part and bumps the cache version', async ({ page }) => {
+  const response = await page.request.get('/sw.js');
+  expect(response.ok()).toBe(true);
+  const sw = await response.text();
+  expect(sw).toContain('de-academy-v2');
+  expect(sw).toContain('js/60-init.js');
+  expect(sw).toContain('js/20-calculations.js');
+});
+
+test('new module buttons are translated by the language selector', async ({ page }) => {
+  await page.goto('/');
+  await page.selectOption('#lang-select', 'ha');
+  await page.locator('.nav-item[data-module="backup-supply"]').click();
+  await expect(page.locator('#transformer-form button[type="submit"]')).toHaveText('Yi girman transformer');
+  await page.selectOption('#lang-select', 'en');
+  await expect(page.locator('#transformer-form button[type="submit"]')).toHaveText('Size the transformer');
+});

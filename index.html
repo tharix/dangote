@@ -733,7 +733,7 @@
                   <label for="tx-altitude">Altitude (m)<input id="tx-altitude" type="number" min="0" step="1" value="1000" required></label>
                   <label for="tx-harmonic">Harmonic factor (≥1)<input id="tx-harmonic" type="number" min="1" step="0.01" value="1" required></label>
                 </div>
-                <button class="primary-button" type="submit">Size the transformer</button>
+                <button class="primary-button" type="submit" data-i18n="btn.sizeTx">Size the transformer</button>
               </form>
               <article class="learning-result" id="transformer-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Enter the load and factors to size the transformer.</p></article>
             </article>
@@ -749,7 +749,7 @@
                   <label for="ups-battery-ah">Battery Ah each<input id="ups-battery-ah" type="number" min="1" step="1" value="100" required></label>
                   <label for="ups-dod">Depth of discharge<input id="ups-dod" type="number" min="0.1" max="1" step="0.01" value="0.8" required></label>
                 </div>
-                <button class="primary-button" type="submit">Size the UPS</button>
+                <button class="primary-button" type="submit" data-i18n="btn.sizeUps">Size the UPS</button>
               </form>
               <article class="learning-result" id="ups-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Enter the load and battery data to size the UPS.</p></article>
             </article>
@@ -760,8 +760,8 @@
           <aside class="learning-safety"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>This is a second, on-device model that complements the local diagnosis service. It is a teaching aid: you supply the labelled examples, so it never invents engineering data. A prediction is not a fault confirmation.</p></aside>
           <div class="feature-grid">
             <article class="panel">
-              <div class="panel-heading"><div><p class="eyebrow">Training data</p><h3>Labelled examples</h3></div><div class="button-row"><button class="secondary-button" id="signal-model-demo" type="button"><i class="fa-solid fa-database"></i> Demo dataset</button><button class="secondary-button" id="signal-model-clear" type="button"><i class="fa-solid fa-trash"></i> Clear</button></div></div>
-              <ul class="example-list" id="signal-model-examples"></ul>
+              <div class="panel-heading"><div><p class="eyebrow">Training data</p><h3>Labelled examples</h3></div><div class="button-row"><button class="secondary-button" id="signal-model-demo" type="button"><i class="fa-solid fa-database"></i> <span data-i18n="btn.demo">Demo dataset</span></button><button class="secondary-button" id="signal-model-clear" type="button"><i class="fa-solid fa-trash"></i> <span data-i18n="btn.clear">Clear</span></button></div></div>
+              <ul class="example-list" id="signal-model-examples" aria-label="Labelled training examples"></ul>
               <p class="eyebrow">Add an example (raw signals)</p>
               <form class="learning-form" id="sm-add-form">
                 <div class="learning-form-grid">
@@ -771,9 +771,9 @@
                   <label for="sm-vibration">Vibration samples (mm/s)<textarea id="sm-vibration" rows="2" placeholder="0.5, 0.6, 0.4" required></textarea></label>
                   <label for="sm-temperature">Temperature samples (°C)<textarea id="sm-temperature" rows="2" placeholder="45, 46, 44" required></textarea></label>
                 </div>
-                <button class="primary-button" type="submit">Add example</button>
+                <button class="primary-button" type="submit" data-i18n="btn.addExample">Add example</button>
               </form>
-              <div class="button-row"><button class="primary-button" id="signal-model-train" type="button"><i class="fa-solid fa-graduation-cap"></i> Train model</button></div>
+              <div class="button-row"><button class="primary-button" id="signal-model-train" type="button" data-i18n="btn.train">Train model</button></div>
               <p class="status-offline" id="signal-model-status">Model not trained yet.</p>
             </article>
             <article class="panel">
@@ -785,7 +785,7 @@
                   <label for="smc-vibration">Vibration samples (mm/s)<textarea id="smc-vibration" rows="2" required></textarea></label>
                   <label for="smc-temperature">Temperature samples (°C)<textarea id="smc-temperature" rows="2" required></textarea></label>
                 </div>
-                <button class="primary-button" type="submit">Classify</button>
+                <button class="primary-button" type="submit" data-i18n="btn.classify">Classify</button>
               </form>
               <article class="learning-result" id="sm-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Add labelled examples, train the model, then classify a new signal.</p></article>
             </article>
@@ -794,8 +794,8 @@
         <section class="module" id="module-fault-challenge">
           <div class="section-heading"><div><p class="eyebrow accent">Diagnostic skills</p><h2 data-i18n="fc.title">Fault-injection challenge</h2><p class="muted" data-i18n="fc.intro">Read each injected-fault scenario, choose the safest evidence-led response, then check your score, accuracy, and streak.</p></div><span class="demo-note">Qualitative — no invented readings</span></div>
           <aside class="learning-safety"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>These scenarios are classroom exercises. Always follow approved site procedures and involve qualified personnel before working on live equipment.</p></aside>
-          <div class="challenge-scorebar"><span>Score <strong id="fc-score">—</strong></span><span>Accuracy <strong id="fc-accuracy">—</strong></span><span>Streak <strong id="fc-streak">—</strong></span><span>Best <strong id="fc-best">0</strong></span><div class="button-row"><button class="primary-button" id="fc-check" type="button">Check answers</button><button class="secondary-button" id="fc-reset" type="button">Reset</button></div></div>
-          <div class="scenario-grid" id="fault-challenge-list"></div>
+          <div class="challenge-scorebar"><span>Score <strong id="fc-score">—</strong></span><span>Accuracy <strong id="fc-accuracy">—</strong></span><span>Streak <strong id="fc-streak">—</strong></span><span>Best <strong id="fc-best">0</strong></span><div class="button-row"><button class="primary-button" id="fc-check" type="button" data-i18n="btn.check">Check answers</button><button class="secondary-button" id="fc-reset" type="button" data-i18n="btn.reset">Reset</button></div></div>
+          <div class="scenario-grid" id="fault-challenge-list" role="list" aria-label="Fault scenarios"></div>
         </section>
         <section class="module" id="module-library"><div class="section-heading"><div><p class="eyebrow accent">Resources</p><h2>Datasheet library</h2><p class="muted">Quick reference material for classroom demonstrations.</p></div></div><div class="library-grid"><article class="resource-card"><i class="fa-solid fa-shield-halved"></i><div><strong>Protection selection guide</strong><p>Use the calculator output as a starting point for MCB demonstrations.</p><button class="text-button" data-library-message="Protection selection guide opened">Open reference <i class="fa-solid fa-arrow-right"></i></button></div></article><article class="resource-card"><i class="fa-solid fa-cable-car"></i><div><strong>Cable installation notes</strong><p>Review the demonstration derating methods used by the academy tools.</p><button class="text-button" data-library-message="Cable installation notes opened">Open reference <i class="fa-solid fa-arrow-right"></i></button></div></article><article class="resource-card"><i class="fa-solid fa-lightbulb"></i><div><strong>Lighting circuit basics</strong><p>Practice identifying sources, switches, loads, and protective devices.</p><button class="text-button" data-library-message="Lighting circuit basics opened">Open reference <i class="fa-solid fa-arrow-right"></i></button></div></article></div></section>
       </div>

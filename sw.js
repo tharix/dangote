@@ -1,5 +1,11 @@
-const CACHE = 'de-academy-v1';
-const PRECACHE = ['.', 'index.html', 'core.js', 'styles.css', 'manifest.json'];
+const CACHE = 'de-academy-v2';
+const PRECACHE = [
+  '.', 'index.html', 'core.js', 'styles.css', 'manifest.json',
+  'js/00-state-data.js', 'js/10-helpers-modules.js', 'js/20-calculations.js',
+  'js/30-boq-projects.js', 'js/40-circuit-plc.js', 'js/50-diagnostics-lessons.js',
+  'js/60-init.js', 'assets/vendor/fontawesome/fontawesome.min.css',
+  'assets/vendor/webfonts/fa-solid-900.woff2', 'assets/vendor/webfonts/fa-regular-400.woff2'
+];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PRECACHE)).catch(() => {}));
