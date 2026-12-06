@@ -387,6 +387,10 @@ function initialise() {
   if (!browserTestMode) restoreProjectsFromDatabase();
   restoreVerificationPractice();
   applyRoleControls();
+  renderLessons();
+  renderCommissioningChecks(getSavedCommissioningDraft());
+  renderStandardsReview(getSavedStandardsReviewDraft());
+  renderCloudWorkspace();
   $$('.nav-item').forEach(item => item.addEventListener('click', () => switchModule(item.dataset.module)));
   $$('[data-go]').forEach(item => item.addEventListener('click', () => {
     switchModule(item.dataset.go);

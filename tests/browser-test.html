@@ -668,8 +668,9 @@
         }
         return false;
       }],
-      ['engineering PDF report table renders with the bundled PDF libraries', () => {
+      ['engineering PDF report table renders with the bundled PDF libraries', async () => {
         const app = testApp();
+        await app.loadJsPdf();
         if (!app.jspdf?.jsPDF || typeof app.jspdf.jsPDF.API?.autoTable !== 'function') return false;
         const pdf = new app.jspdf.jsPDF();
         app.addEngineeringPdfTable(pdf, 'Test section', [['Field', 'Value']]);
@@ -1058,14 +1059,14 @@
         connections: connections.map(item => ({ ...item, from: item.from === 'source' ? 'source' : `${item.from}-${types.indexOf(item.from)}`, to: item.to === 'source' ? 'source' : `${item.to}-${types.indexOf(item.to)}` }))
       });
     }
-    function runTests() {
+    async function runTests() {
       const app = testApp();
       const originalStorage = snapshotStorage(app.localStorage);
-      tests.forEach(([name, run]) => {
+      for (const [name, run] of tests) {
         restoreStorage(app.localStorage, originalStorage);
         const item = document.createElement('li');
         try {
-          if (!run()) throw new Error('assertion failed');
+          if (!(await run())) throw new Error('assertion failed');
           item.className = 'pass';
           item.textContent = `PASS: ${name}`;
         } catch (error) {
@@ -1075,7 +1076,7 @@
           restoreStorage(app.localStorage, originalStorage);
         }
         results.appendChild(item);
-      });
+      }
       results.dataset.complete = 'true';
       app.location.reload();
     }

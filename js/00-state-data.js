@@ -534,16 +534,14 @@ const renderedModules = new Set();
 let onFaultDiagnosisOpen = null;
 const moduleRenderers = {
   'plc-lab': () => renderPlcWorkspace(),
-  installation: () => { renderCommissioningChecks(getSavedCommissioningDraft()); renderStandardsReview(getSavedStandardsReviewDraft()); },
   components: () => renderComponentCatalog(),
   troubleshooting: () => renderTroubleshooting(),
   'station-diagnostics': () => renderStationDiagnostics(),
   'electronics-lab': () => renderElectronicsDiagnostics(),
-  lessons: () => renderLessons(),
   'single-line': () => renderSingleLineDiagram(),
   'motor-starter': () => renderStarterSimulation(),
   review: () => renderReview(),
-  profile: () => { renderAdminTools(); renderCloudWorkspace(); },
+  profile: () => renderAdminTools(),
   'circuit-builder': () => { renderCircuitWalkthrough(); renderVirtualInstruments(); },
   'fault-diagnosis': () => { if (onFaultDiagnosisOpen) onFaultDiagnosisOpen(); }
 };
