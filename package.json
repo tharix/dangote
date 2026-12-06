@@ -4,12 +4,15 @@
   "private": true,
   "description": "Production-ready static training workspace for electrical engineering education.",
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "check:size": "node scripts/check-size.mjs",
     "test": "node --test tests/core.test.js",
-    "check": "node --check core.js && node --check script.js",
+    "check": "node --check core.js && node --check js/00-state-data.js && node --check js/10-helpers-modules.js && node --check js/20-calculations.js && node --check js/30-boq-projects.js && node --check js/40-circuit-plc.js && node --check js/50-diagnostics-lessons.js && node --check js/60-init.js",
     "test:browser": "playwright test --config tests/playwright.config.js"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.0"
+    "@playwright/test": "^1.65.0",
+    "esbuild": "^0.28.2"
   },
   "engines": {
     "node": ">=20"
