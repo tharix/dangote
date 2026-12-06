@@ -415,7 +415,7 @@ def search_course_index(index_path: Path, query: str, limit: int = 5) -> List[Di
     for row in rows:
         if _CATALOG_NAME_RE.search(Path(row["title"]).stem):
             continue
-        identity = (row["title"].casefold(), row["content"].casefold())
+        identity = row["content"].casefold()
         if identity in seen_chunks:
             continue
         seen_chunks.add(identity)

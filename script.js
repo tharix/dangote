@@ -4370,7 +4370,7 @@ function checkLesson(id) {
   showToast('Exercise completed and saved offline.');
 }
 
-function validateAiLearningPack(record) {
+function validateAiLearningPack(record, requireActivityMode = false) {
   const content = record?.content;
   const sources = record?.sources;
   const isText = value => typeof value === 'string' && value.trim().length > 0;
@@ -4392,14 +4392,23 @@ function validateAiLearningPack(record) {
   const hasValidSources = numbers => Array.isArray(numbers) && numbers.length > 0 &&
     numbers.every(number => Number.isInteger(number) && number >= 1 && number <= sources.length);
   for (const activity of content.activities) {
-    if (!isText(activity.title) || !isText(activity.purpose) ||
+    if ((requireActivityMode && activity.activity_mode !== 'conceptual') ||
+      (activity.activity_mode !== undefined &&
+        !['conceptual', 'simulator'].includes(activity.activity_mode)) ||
+      !isText(activity.title) || !isText(activity.purpose) ||
       !isList(activity.instructions, 2, 6) || !isText(activity.expected_evidence) ||
       !hasValidSources(activity.source_numbers)) {
-      throw new Error('A saved AI activity or its source citations are invalid.');
+      throw new Error('An AI activity, its mode, or its source citations are invalid.');
     }
   }
   for (const question of content.questions) {
+    const normalizedOptions = Array.isArray(question.options)
+      ? question.options.map(option => typeof option === 'string'
+        ? option.trim().toLocaleLowerCase().replace(/[\W_]+/g, ' ')
+        : '')
+      : [];
     if (!isText(question.question) || !isList(question.options, 4, 4) ||
+      (requireActivityMode && new Set(normalizedOptions).size !== normalizedOptions.length) ||
       !Number.isInteger(question.correct_option) || question.correct_option < 0 ||
       question.correct_option >= question.options.length || !isText(question.explanation) ||
       !hasValidSources(question.source_numbers)) {
@@ -4450,7 +4459,7 @@ function appendAiPackContent(parent, content, sources, showAnswers) {
   if (showAnswers) {
     const reviewNotice = document.createElement('p');
     reviewNotice.className = 'project-safety-note';
-    reviewNotice.textContent = 'AI output is a draft. Verify each claim and citation against the supplied sources, and check that every quiz question has exactly one defensible answer before approval.';
+    reviewNotice.textContent = 'Automated checks verify format, citation-number validity, source keyword overlap, distinct quiz-option text, and text-only conceptual activity mode. These checks do not prove factual accuracy or that only one answer is correct. Verify every claim and citation against the supplied sources before approval.';
     parent.append(reviewNotice);
     const contentReview = document.createElement('label');
     contentReview.className = 'ai-content-review-check';
@@ -4479,11 +4488,25 @@ function appendAiPackContent(parent, content, sources, showAnswers) {
     title.textContent = `Activity ${index + 1}: ${activity.title}`;
     purpose.textContent = activity.purpose;
     section.append(title, purpose);
+    const mode = document.createElement('p');
+    mode.textContent = `Activity mode: ${activity.activity_mode || 'Not specified in this older pack; verify before reuse.'}`;
+    section.append(mode);
     appendContentList(section, 'Instructions', activity.instructions, true);
     const evidence = document.createElement('p');
     evidence.textContent = `Expected learning evidence: ${activity.expected_evidence}`;
     section.append(evidence);
     appendSourceNumbers(section, activity.source_numbers);
+    if (showAnswers) {
+      const activityReview = document.createElement('label');
+      activityReview.className = 'ai-content-review-check';
+      const activityCheckbox = document.createElement('input');
+      activityCheckbox.type = 'checkbox';
+      activityCheckbox.dataset.aiReviewCheck = `activity-${index}`;
+      const activityLabel = document.createElement('span');
+      activityLabel.textContent = 'I confirmed this activity is text-only and conceptual, with no physical electrical work instructions.';
+      activityReview.append(activityCheckbox, activityLabel);
+      section.append(activityReview);
+    }
     parent.append(section);
   });
 
@@ -4629,7 +4652,7 @@ function renderAiLearningPackPreview(record) {
     reviewedAt: new Date().toISOString(),
     reviewedBy: 'Instructor preview',
     quizProgress: null
-  });
+  }, true);
   $('#ai-content-preview-title').textContent = record.content.title;
   const body = $('#ai-content-preview-body');
   body.replaceChildren();
@@ -4724,7 +4747,7 @@ function initAiContentStudio() {
         reviewedBy: getProfile().name,
         quizProgress: null
       };
-      validateAiLearningPack(pendingAiLearningPack);
+      validateAiLearningPack(pendingAiLearningPack, true);
       renderAiLearningPackPreview(pendingAiLearningPack);
       status.textContent = 'Draft generated. Review the content and citations before approving it.';
     } catch (error) {
@@ -4748,7 +4771,7 @@ function initAiContentStudio() {
       if (packs.length >= 20) throw new Error('This device can store up to 20 reviewed learning packs.');
       pendingAiLearningPack.reviewedAt = new Date().toISOString();
       pendingAiLearningPack.reviewedBy = getProfile().name;
-      validateAiLearningPack(pendingAiLearningPack);
+      validateAiLearningPack(pendingAiLearningPack, true);
       const updated = [...packs, pendingAiLearningPack];
       localStorage.setItem(aiLearningPacksStorageKey, JSON.stringify(updated));
       pendingAiLearningPack = null;
@@ -4774,7 +4797,7 @@ function initAiContentStudio() {
     try {
       const content = JSON.parse($('#ai-content-edit-json').value);
       const updated = { ...pendingAiLearningPack, content };
-      validateAiLearningPack(updated);
+      validateAiLearningPack(updated, true);
       pendingAiLearningPack = updated;
       renderAiLearningPackPreview(pendingAiLearningPack);
       setEditing(false);

@@ -79,12 +79,14 @@ test('AI learning content is source-cited, reviewed before publishing, and saved
           objectives: ['Describe equal phase loading.', 'Recognize why balance matters.'],
           key_concepts: ['Three-phase supply', 'Phase currents', 'Motor loading'],
           activities: [{
+            activity_mode: 'conceptual',
             title: 'Review a simulated schedule',
             purpose: 'Compare the phase allocation in a classroom example.',
             instructions: ['Open the learning schedule.', 'Compare the three phase totals.'],
             expected_evidence: 'A short explanation of the observed phase distribution.',
             source_numbers: [1, 2]
           }, {
+            activity_mode: 'conceptual',
             title: 'Discuss motor current',
             purpose: 'Relate the supplied notes to a motor case study.',
             instructions: ['Read the case notes.', 'Identify the relevant concept.'],
@@ -121,7 +123,7 @@ test('AI learning content is source-cited, reviewed before publishing, and saved
   expect(generationRequest.include_course_library).toBe(false);
   const preview = page.locator('#ai-content-preview');
   await expect(preview).toContainText('Instructor verification notes');
-  await expect(preview).toContainText('exactly one defensible answer');
+  await expect(preview).toContainText('do not prove factual accuracy or that only one answer is correct');
   await expect(preview).toContainText('Sources: 1');
   await expect(page.locator('#ai-content-approve')).toBeDisabled();
   await expect(preview.locator('img')).toHaveCount(0);
@@ -139,17 +141,33 @@ test('AI learning content is source-cited, reviewed before publishing, and saved
     const pack = JSON.parse(element.value);
     pack.title = 'Instructor-corrected phase balance lesson';
     pack.questions[0].source_numbers = [1];
+    delete pack.activities[0].activity_mode;
+    element.value = JSON.stringify(pack);
+  });
+  await page.locator('#ai-content-update').click();
+  await expect(page.locator('#ai-content-status')).toContainText('activity, its mode');
+  await page.locator('#ai-content-edit-json').evaluate(element => {
+    const pack = JSON.parse(element.value);
+    pack.activities[0].activity_mode = 'simulator';
+    element.value = JSON.stringify(pack);
+  });
+  await page.locator('#ai-content-update').click();
+  await expect(page.locator('#ai-content-status')).toContainText('activity, its mode');
+  await page.locator('#ai-content-edit-json').evaluate(element => {
+    const pack = JSON.parse(element.value);
+    pack.activities[0].activity_mode = 'conceptual';
     element.value = JSON.stringify(pack);
   });
   await page.locator('#ai-content-update').click();
   await expect(page.locator('#ai-content-preview-title')).toHaveText('Instructor-corrected phase balance lesson');
   const reviewChecks = preview.locator('[data-ai-review-check]');
-  await expect(reviewChecks).toHaveCount(5);
+  await expect(reviewChecks).toHaveCount(7);
   await expect(page.locator('#ai-content-approve')).toBeDisabled();
   await reviewChecks.nth(1).check();
   await expect(page.locator('#ai-content-approve')).toBeDisabled();
+  await reviewChecks.nth(2).check();
   await reviewChecks.nth(0).check();
-  for (let question = 2; question < 5; question += 1) {
+  for (let question = 3; question < 7; question += 1) {
     await reviewChecks.nth(question).check();
   }
   await expect(page.locator('#ai-content-approve')).toBeEnabled();
@@ -212,12 +230,14 @@ test('AI lesson generation can cite passages retrieved from the local course lib
           objectives: ['Describe the supplied motor circuit concept.', 'Identify the cited course source.'],
           key_concepts: ['Motor starter circuits', 'Contactors', 'Simulation'],
           activities: [{
+            activity_mode: 'conceptual',
             title: 'Trace the simulated circuit',
             purpose: 'Use the retrieved course passage to discuss a classroom motor circuit.',
             instructions: ['Read the cited passage.', 'Explain the contactor role in the simulation.'],
             expected_evidence: 'A short, source-cited explanation of the simulated circuit.',
             source_numbers: [1]
           }, {
+            activity_mode: 'conceptual',
             title: 'Source review',
             purpose: 'Locate the original course file and confirm the passage context.',
             instructions: ['Open the cited course file.', 'Compare the passage with the draft claim.'],

@@ -77,7 +77,7 @@ class CourseLibraryTests(unittest.TestCase):
             for folder in ("module-a", "module-b"):
                 directory = source_dir / folder
                 directory.mkdir(parents=True)
-                (directory / "lesson.html").write_text(
+                (directory / f"lesson-{folder}.html").write_text(
                     "<p>Electrical motor starter learning reference.</p>",
                     encoding="utf-8",
                 )

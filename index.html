@@ -521,7 +521,7 @@
               <label for="ai-content-sources">Trusted source notes or excerpts (one per line; include exact title, edition, page or section)
                 <textarea id="ai-content-sources" rows="6" maxlength="8000" placeholder="Optional when using the local course library. Otherwise enter one trusted source or excerpt per line."></textarea>
               </label>
-              <label for="ai-content-course-library"><input id="ai-content-course-library" type="checkbox"> Include matching passages from the locally indexed DA_adv course library</label>
+              <label for="ai-content-course-library"><input id="ai-content-course-library" type="checkbox"> Include matching passages from the locally indexed DA_adv and e_&amp;_e-notes course libraries</label>
               <p class="project-safety-note">Indexed course passages are used only with a loopback AI provider such as local Ollama; they are not sent to hosted providers. Manually entered source notes are sent to the configured provider through the local service, so do not include student records or confidential material. Generated packs stay on this device after approval. Local profile roles are workflow hints, not access control.</p>
               <div class="button-row feature-actions"><button class="primary-button" type="submit" id="ai-content-generate">Generate draft</button><span id="ai-content-status" role="status" aria-live="polite"></span></div>
             </form>
