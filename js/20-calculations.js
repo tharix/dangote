@@ -1163,3 +1163,93 @@ function handleUpsSubmit(event) {
   const heading = result.valid ? 'Recommended rating' : 'Review inputs';
   $('#ups-result').innerHTML = `<p class="eyebrow">Result</p><h3>${heading}</h3><p>${escapeHtml(result.message)}</p>`;
 }
+
+function parseNumberPairs(text) {
+  return String(text || '')
+    .split(/[\n;]+/)
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map(line => line.split(',').map(value => Number(value.trim())));
+}
+
+function parseNumberRows(text) {
+  return String(text || '')
+    .split(/[\n;]+/)
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map(line => line.split(',').map(value => Number(value.trim())));
+}
+
+function parseLabelledRows(text) {
+  const X = [];
+  const y = [];
+  String(text || '').split(/[\n;]+/).map(line => line.trim()).filter(Boolean).forEach(line => {
+    const [labelPart, featurePart] = line.split(':');
+    if (labelPart === undefined || featurePart === undefined) return;
+    X.push(featurePart.split(',').map(value => Number(value.trim())));
+    y.push(Number(labelPart.trim()));
+  });
+  return { X, y };
+}
+
+function handleForecastSubmit(event) {
+  event?.preventDefault?.();
+  const model = DangoteAcademyCore.fitLinearRegression(parseNumberPairs($('#ai-forecast-data').value));
+  const box = $('#ai-forecast-result');
+  if (!model.valid) {
+    box.innerHTML = `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(model.message)}</p>`;
+    return;
+  }
+  const prediction = DangoteAcademyCore.predictLinear(model, $('#ai-forecast-x').value);
+  box.innerHTML = prediction.valid
+    ? `<p class="eyebrow">Result</p><h3>Forecast ${escapeHtml(String(prediction.y.toFixed(2)))}</h3><p>slope ${model.slope.toFixed(3)} · intercept ${model.intercept.toFixed(3)} · R² ${model.r2.toFixed(3)} · n ${model.n}</p>`
+    : `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(prediction.message)}</p>`;
+}
+
+function handleClassifierSubmit(event) {
+  event?.preventDefault?.();
+  const { X, y } = parseLabelledRows($('#ai-clf-data').value);
+  const query = parseNumberRows($('#ai-clf-query').value)[0] || [];
+  const box = $('#ai-clf-result');
+  const model = DangoteAcademyCore.trainSoftmaxClassifier(X, y, { epochs: 400, lr: 0.1 });
+  if (!model.valid) {
+    box.innerHTML = `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(model.message)}</p>`;
+    return;
+  }
+  const prediction = DangoteAcademyCore.predictSoftmax(model, query);
+  if (!prediction.valid) {
+    box.innerHTML = `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(prediction.message)}</p>`;
+    return;
+  }
+  const probs = prediction.probabilities.map((p, c) => `class ${c}: ${(p * 100).toFixed(1)}%`).join(' · ');
+  const drivers = prediction.contributions.slice(0, 3).map(item => `f${item.feature + 1} ${item.value >= 0 ? '+' : ''}${item.value.toFixed(2)}`).join(', ');
+  box.innerHTML = `<p class="eyebrow">Result</p><h3>Predicted class ${prediction.predicted}</h3><p>${escapeHtml(probs)}</p><p class="muted">Top feature contributions: ${escapeHtml(drivers)}</p>`;
+}
+
+function handleAnomalySubmit(event) {
+  event?.preventDefault?.();
+  const model = DangoteAcademyCore.fitGaussianModel(parseNumberRows($('#ai-anom-train').value));
+  const box = $('#ai-anom-result');
+  if (!model.valid) {
+    box.innerHTML = `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(model.message)}</p>`;
+    return;
+  }
+  const query = parseNumberRows($('#ai-anom-query').value)[0] || [];
+  const result = DangoteAcademyCore.anomalyScore(model, query);
+  if (!result.valid) {
+    box.innerHTML = `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(result.message)}</p>`;
+    return;
+  }
+  const drivers = result.contributions.slice(0, 3).map(item => `f${item.feature + 1}: ${item.value.toFixed(2)}`).join(', ');
+  box.innerHTML = `<p class="eyebrow">Result</p><h3>${result.anomaly ? 'Anomaly likely' : 'Within normal range'} · score ${result.score.toFixed(2)} (threshold ${result.threshold})</h3><p class="muted">Top drivers: ${escapeHtml(drivers)}</p>`;
+}
+
+function loadAiDemoData() {
+  $('#ai-forecast-data').value = '1, 120\n2, 150\n3, 190';
+  $('#ai-forecast-x').value = '4';
+  $('#ai-clf-data').value = '0: 0, 0\n0: 0.1, 0.1\n1: 5, 5\n1: 5.1, 5.1';
+  $('#ai-clf-query').value = '0, 0';
+  $('#ai-anom-train').value = '0, 0\n0.1, 0.1\n0, 0.1\n0.1, 0';
+  $('#ai-anom-query').value = '0, 0';
+  showToast('Synthetic demo data loaded into all three models.');
+}

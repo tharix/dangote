@@ -976,6 +976,126 @@
     };
   }
 
+  function fitLinearRegression(points) {
+    const pairs = (Array.isArray(points) ? points : [])
+      .map(pair => [Number(pair[0]), Number(pair[1])])
+      .filter(pair => Number.isFinite(pair[0]) && Number.isFinite(pair[1]));
+    const n = pairs.length;
+    if (n < 2) return { valid: false, message: 'Provide at least two finite [x, y] points.' };
+    const meanX = pairs.reduce((sum, pair) => sum + pair[0], 0) / n;
+    const meanY = pairs.reduce((sum, pair) => sum + pair[1], 0) / n;
+    let sxx = 0;
+    let sxy = 0;
+    pairs.forEach(([x, y]) => { sxx += (x - meanX) ** 2; sxy += (x - meanX) * (y - meanY); });
+    if (sxx === 0) return { valid: false, message: 'The x values must not all be identical.' };
+    const slope = sxy / sxx;
+    const intercept = meanY - slope * meanX;
+    let ssTot = 0;
+    let ssRes = 0;
+    pairs.forEach(([x, y]) => {
+      ssTot += (y - meanY) ** 2;
+      ssRes += (y - (slope * x + intercept)) ** 2;
+    });
+    const r2 = ssTot === 0 ? 1 : 1 - ssRes / ssTot;
+    return { valid: true, n, slope, intercept, r2 };
+  }
+
+  function predictLinear(model, x) {
+    if (!model || model.valid !== true || !Number.isFinite(Number(x))) {
+      return { valid: false, message: 'Fit the model and provide a finite x.' };
+    }
+    return { valid: true, y: model.slope * Number(x) + model.intercept };
+  }
+
+  function softmax(scores) {
+    const max = Math.max(...scores);
+    const exps = scores.map(score => Math.exp(score - max));
+    const sum = exps.reduce((total, value) => total + value, 0) || 1;
+    return exps.map(value => value / sum);
+  }
+
+  function trainSoftmaxClassifier(X, y, options = {}) {
+    const epochs = Number.isFinite(options.epochs) ? Math.max(1, Math.floor(options.epochs)) : 200;
+    const lr = Number.isFinite(options.lr) ? options.lr : 0.1;
+    const rows = Array.isArray(X) ? X : [];
+    const labels = Array.isArray(y) ? y : [];
+    if (!rows.length || rows.length !== labels.length) {
+      return { valid: false, message: 'Provide matching feature rows and labels.' };
+    }
+    const d = Array.isArray(rows[0]) ? rows[0].length : 0;
+    if (d === 0 || rows.some(row => !Array.isArray(row) || row.length !== d || row.some(v => !Number.isFinite(Number(v))))) {
+      return { valid: false, message: 'Every row must have the same number of finite features.' };
+    }
+    const classes = Math.max(...labels.map(Number)) + 1;
+    if (!Number.isFinite(classes) || classes < 2 || labels.some(label => !Number.isInteger(Number(label)) || label < 0)) {
+      return { valid: false, message: 'Labels must be non-negative integers with at least two classes.' };
+    }
+    const weights = Array.from({ length: classes }, () => new Array(d).fill(0));
+    const bias = new Array(classes).fill(0);
+    for (let epoch = 0; epoch < epochs; epoch++) {
+      for (let i = 0; i < rows.length; i++) {
+        const xi = rows[i].map(Number);
+        const logits = weights.map((row, c) => row.reduce((sum, w, j) => sum + w * xi[j], bias[c]));
+        const probs = softmax(logits);
+        probs[Number(labels[i])] -= 1;
+        for (let c = 0; c < classes; c++) {
+          bias[c] -= lr * probs[c];
+          for (let j = 0; j < d; j++) weights[c][j] -= lr * probs[c] * xi[j];
+        }
+      }
+    }
+    return { valid: true, classes, d, weights, bias, epochs, lr };
+  }
+
+  function predictSoftmax(model, x) {
+    if (!model || model.valid !== true || !Array.isArray(x) || x.length !== model.d || x.some(v => !Number.isFinite(Number(v)))) {
+      return { valid: false, message: 'Provide a feature vector matching the trained model.' };
+    }
+    const xi = x.map(Number);
+    const logits = model.weights.map((row, c) => row.reduce((sum, w, j) => sum + w * xi[j], model.bias[c]));
+    const probs = softmax(logits);
+    const ranked = probs.map((p, c) => ({ c, p })).sort((a, b) => b.p - a.p);
+    const predicted = ranked[0].c;
+    const runnerUp = ranked[1].c;
+    const contributions = [];
+    for (let j = 0; j < model.d; j++) {
+      contributions.push({ feature: j, value: (model.weights[predicted][j] - model.weights[runnerUp][j]) * xi[j] });
+    }
+    contributions.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+    return { valid: true, predicted, probabilities: probs, contributions };
+  }
+
+  function fitGaussianModel(rows) {
+    const data = (Array.isArray(rows) ? rows : [])
+      .map(row => (Array.isArray(row) ? row.map(Number) : null))
+      .filter(row => row && row.every(Number.isFinite));
+    const n = data.length;
+    if (n < 2) return { valid: false, message: 'Provide at least two finite feature rows.' };
+    const d = data[0].length;
+    if (d === 0 || data.some(row => row.length !== d)) {
+      return { valid: false, message: 'Every row must have the same number of features.' };
+    }
+    const mean = new Array(d).fill(0);
+    data.forEach(row => row.forEach((value, j) => { mean[j] += value / n; }));
+    const variance = new Array(d).fill(0);
+    data.forEach(row => row.forEach((value, j) => { variance[j] += (value - mean[j]) ** 2 / n; }));
+    return { valid: true, n, d, mean, variance };
+  }
+
+  function anomalyScore(model, x, options = {}) {
+    const threshold = Number.isFinite(options.threshold) ? options.threshold : 9;
+    if (!model || model.valid !== true || !Array.isArray(x) || x.length !== model.d || x.some(v => !Number.isFinite(Number(v)))) {
+      return { valid: false, message: 'Provide a feature vector matching the fitted model.' };
+    }
+    const contributions = x.map((value, j) => {
+      const variance = model.variance[j] > 0 ? model.variance[j] : 1;
+      return { feature: j, value: (value - model.mean[j]) ** 2 / variance };
+    });
+    const score = contributions.reduce((sum, item) => sum + item.value, 0) / model.d;
+    contributions.sort((a, b) => b.value - a.value);
+    return { valid: true, score, threshold, anomaly: score > threshold, contributions };
+  }
+
   return {
     calculateLoadSizing, calculateScheduleSizing, calculateMotorDesign,
     calculateLedResistor, calculateTransistorBaseResistor,
@@ -988,6 +1108,9 @@
     scheduleReview, assessArcFlashRisk,
     engineerSignalFeatures, trainCentroidModel, classifySignal, evaluateChallenge,
     signalFeatureKeys,
-    calculateTransformerSizing, calculateUpsSizing
+    calculateTransformerSizing, calculateUpsSizing,
+    fitLinearRegression, predictLinear,
+    trainSoftmaxClassifier, predictSoftmax,
+    fitGaussianModel, anomalyScore
   };
 }));

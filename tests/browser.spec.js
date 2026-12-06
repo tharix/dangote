@@ -680,3 +680,18 @@ test('new module buttons are translated by the language selector', async ({ page
   await page.selectOption('#lang-select', 'en');
   await expect(page.locator('#transformer-form button[type="submit"]')).toHaveText('Size the transformer');
 });
+
+test('advanced AI lab trains and runs forecast, softmax classifier and anomaly models', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="ai-lab"]').click();
+  await page.locator('#ai-load-demo').click();
+  await page.locator('#ai-forecast-form button[type="submit"]').click();
+  await expect(page.locator('#ai-forecast-result')).toContainText('Forecast');
+  await page.locator('#ai-clf-form button[type="submit"]').click();
+  await expect(page.locator('#ai-clf-result')).toContainText('Predicted class');
+  await page.locator('#ai-anom-form button[type="submit"]').click();
+  await expect(page.locator('#ai-anom-result')).toContainText('score');
+  expect(errors).toEqual([]);
+});

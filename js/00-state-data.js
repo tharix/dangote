@@ -13,6 +13,7 @@ const moduleTitles = {
   renewables: 'Renewable energy learning lab',
   'energy-drives': 'Energy & drives lab',
   'backup-supply': 'Transformer & UPS sizing',
+  'ai-lab': 'Advanced AI & ML lab',
   'learning-paths': 'Electrical learning paths',
   components: 'Component selection wizard',
   boq: 'Bill of quantities',
@@ -976,6 +977,7 @@ const i18nMessages = {
     'fc.title': 'Kalubalen saka matsala',
     'fc.intro': 'Karanta kowane yanayin da aka saka, zabi mafi amincin amsa, sannan a duba maki daidaito da jerin.',
     'nav.backup-supply': 'Transformer & UPS',
+    'nav.ai-lab': 'AI & ML Lab',
     'bs.intro': 'Yi girman transformer da abubuwan da ke shafar sa, da kuma UPS da isasshen batir.',
     'btn.demo': 'Shafin bayani', 'btn.clear': 'Share', 'btn.addExample': 'Kara misali', 'btn.train': 'Horar da samfuri', 'btn.classify': 'Rarraba', 'btn.check': 'Duba amsa', 'btn.reset': 'Sake', 'btn.sizeTx': 'Yi girman transformer', 'btn.sizeUps': 'Yi girman UPS'
   },
