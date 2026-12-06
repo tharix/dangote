@@ -5,7 +5,10 @@ const {
   calculateLedResistor, calculateTransistorBaseResistor,
   calculateVoltageDivider, calculateRcNetwork, validatePlcProgram, calculatePlcScan,
   calculatePowerFactorCorrection, calculateEarthFaultLoop,
-  toCsv, inspectionTestSchedule
+  toCsv, inspectionTestSchedule,
+  calculateHarmonicDistortion, calculateVfdSavings, calculatePvArray,
+  calculateEvCharging, calculateGenset,
+  scheduleReview, assessArcFlashRisk
 } = require('../core.js');
 
 test('selects a derated cable for a single-phase load', () => {
@@ -386,4 +389,74 @@ test('provides a ten-step inspection and test schedule', () => {
   assert.equal(inspectionTestSchedule.length, 10);
   assert.equal(inspectionTestSchedule[0].step, 1);
   assert.ok(inspectionTestSchedule.every(item => item.test && item.acceptance));
+});
+
+test('computes total harmonic distortion and flags the guideline', () => {
+  const result = calculateHarmonicDistortion({ fundamental: 100, harmonics: [10, 20, 30] });
+  assert.equal(result.valid, true);
+  assert.equal(result.thdPercent, 37.42);
+  assert.equal(result.withinLimit, false);
+  const clean = calculateHarmonicDistortion({ fundamental: 100, harmonics: [1, 1] });
+  assert.equal(clean.withinLimit, true);
+  assert.equal(calculateHarmonicDistortion({ fundamental: 0, harmonics: [1] }).valid, false);
+});
+
+test('estimates VSD energy savings against throttling', () => {
+  const result = calculateVfdSavings({ motorKw: 10, hoursPerYear: 4000, loadFraction: .5, tariff: 50 });
+  assert.equal(result.valid, true);
+  assert.equal(result.throttleKwh, 25000);
+  assert.equal(result.savedKwh, 19736.8);
+  assert.equal(calculateVfdSavings({ motorKw: 10, hoursPerYear: 4000, loadFraction: 0 }).valid, false);
+});
+
+test('sizes a PV array and checks battery autonomy', () => {
+  const result = calculatePvArray({ panelW: 400, panelCount: 10, peakSunHours: 5, systemLoss: .8, dailyLoadKwh: 20, autonomyDays: 1, depthOfDischarge: .5, batteryKwh: 50 });
+  assert.equal(result.valid, true);
+  assert.equal(result.arrayKwp, 4);
+  assert.equal(result.dailyKwh, 16);
+  assert.equal(result.requiredBatteryKwh, 40);
+  assert.equal(result.batteryAdequate, true);
+  assert.equal(result.generationAdequate, false);
+});
+
+test('calculates EV charging demand against supply', () => {
+  const result = calculateEvCharging({ chargerKw: 7, count: 4, diversity: .8, supplyKva: 40, pf: .95 });
+  assert.equal(result.valid, true);
+  assert.equal(result.demandKva, 23.58);
+  assert.equal(result.withinSupply, true);
+  const over = calculateEvCharging({ chargerKw: 22, count: 4, diversity: 1, supplyKva: 40 });
+  assert.equal(over.withinSupply, false);
+});
+
+test('recommends a standard genset rating with margin', () => {
+  const result = calculateGenset({ loadKva: 100, largestMotorStartKva: 50, margin: .25 });
+  assert.equal(result.valid, true);
+  assert.equal(result.requiredKva, 175);
+  assert.equal(result.recommendedKva, 200);
+});
+
+test('schedules spaced-repetition reviews (SM-2 lite)', () => {
+  const first = scheduleReview(null, 5, '2026-01-01T00:00:00Z');
+  assert.equal(first.valid, true);
+  assert.equal(first.repetitions, 1);
+  assert.equal(first.interval, 1);
+  assert.equal(first.ease, 2.6);
+  const second = scheduleReview(first, 4, '2026-01-02T00:00:00Z');
+  assert.equal(second.interval, 6);
+  assert.equal(second.repetitions, 2);
+  const lapse = scheduleReview(second, 2, '2026-01-08T00:00:00Z');
+  assert.equal(lapse.repetitions, 0);
+  assert.equal(lapse.interval, 1);
+  assert.equal(scheduleReview(null, 9).valid, false);
+});
+
+test('flags arc-flash and shock hazards without inventing an incident-energy number', () => {
+  const result = assessArcFlashRisk({ voltage: 400, availableFaultCurrent: 5000 });
+  assert.equal(result.valid, true);
+  assert.equal(result.arcFlashHazard, true);
+  assert.equal(result.studyRequired, true);
+  assert.ok(result.message.includes('study'));
+  const low = assessArcFlashRisk({ voltage: 24, availableFaultCurrent: 0 });
+  assert.equal(low.arcFlashHazard, false);
+  assert.equal(assessArcFlashRisk({ voltage: 0 }).valid, false);
 });

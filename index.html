@@ -40,8 +40,10 @@
         <button class="nav-item" data-module="motor-design"><i class="fa-solid fa-gears"></i><span>Motor Feeder Design</span></button>
         <button class="nav-item" data-module="protection-coordination"><i class="fa-solid fa-shield-halved"></i><span>Protection Coordination</span></button>
         <button class="nav-item" data-module="compliance"><i class="fa-solid fa-clipboard-check"></i><span>Design &amp; Compliance</span></button>
+        <button class="nav-item" data-module="arc-flash"><i class="fa-solid fa-triangle-exclamation"></i><span>Arc Flash &amp; Safety</span></button>
         <button class="nav-item" data-module="single-line"><i class="fa-solid fa-diagram-project"></i><span>Single-Line Builder</span></button>
         <button class="nav-item" data-module="renewables"><i class="fa-solid fa-solar-panel"></i><span>Renewables Lab</span></button>
+        <button class="nav-item" data-module="energy-drives"><i class="fa-solid fa-bolt"></i><span>Energy &amp; Drives</span></button>
         <button class="nav-item" data-module="installation"><i class="fa-solid fa-helmet-safety"></i><span>Installation Planner</span></button>
         <button class="nav-item" data-module="components"><i class="fa-solid fa-microchip"></i><span>Component Selector</span></button>
         <button class="nav-item" data-module="boq"><i class="fa-solid fa-file-invoice-dollar"></i><span>BOQ Generator</span></button>
@@ -481,6 +483,34 @@
           </article>
         </section>
 
+        <section class="module" id="module-arc-flash">
+          <div class="section-heading"><div><p class="eyebrow accent">Electrical safety</p><h2>Arc flash &amp; safety</h2><p class="muted">Identify shock and arc-flash hazards and understand why an incident-energy study is required.</p></div><span class="demo-note">No incident-energy number</span></div>
+          <aside class="learning-safety"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><p>This tool does not calculate incident energy or an arc-flash boundary. Those require an IEEE 1584 / NFPA 70E study using the real equipment, fault study, and working conditions, performed by a qualified engineer.</p></aside>
+          <div class="feature-grid">
+            <article class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">Hazard check</p><h3>Working conditions</h3></div></div>
+              <form class="learning-form" id="arcflash-form">
+                <div class="learning-form-grid">
+                  <label for="af-voltage">Working voltage (V)<input id="af-voltage" type="number" min="1" step="1" value="400" required></label>
+                  <label for="af-fault">Available fault current (A)<input id="af-fault" type="number" min="0" step="1" value="5000"></label>
+                </div>
+                <button class="primary-button" type="submit">Assess the hazard</button>
+              </form>
+              <article class="learning-result" id="arcflash-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Enter the working voltage and fault current.</p></article>
+            </article>
+            <article class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">Study inputs</p><h3>What a real study needs</h3></div></div>
+              <ul class="muted">
+                <li>Manufacturer and equipment configuration</li>
+                <li>Utility/transformer fault levels and clearing times</li>
+                <li>Protective device type, rating, and trip curves</li>
+                <li>Working distance and enclosure dimensions</li>
+                <li>Applicable edition of IEEE 1584 / NFPA 70E</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
         <section class="module" id="module-single-line">
           <div class="section-heading"><div><p class="eyebrow accent">Diagram workspace</p><h2>Single-line diagram builder</h2><p class="muted">Arrange a simplified supply path and practice naming the main parts of a distribution system.</p></div><span class="demo-note">Classroom schematic only</span></div>
           <aside class="learning-safety"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>This symbol-chain builder does not model ratings, wiring, fault levels, isolation, earthing, or code compliance. It is not an installation drawing. Use the existing circuit builder for terminal-level circuit exercises.</p></aside>
@@ -519,6 +549,77 @@
             <button class="primary-button" type="submit"><i class="fa-solid fa-sun" aria-hidden="true"></i> Estimate the example</button>
           </form>
           <article class="panel learning-result" id="renewables-result" role="status" aria-live="polite"><p class="eyebrow">Learning result</p><h3>Enter example values</h3><p>Run the estimate to compare a simplified array size and nominal battery capacity.</p></article>
+        </section>
+
+        <section class="module" id="module-energy-drives">
+          <div class="section-heading"><div><p class="eyebrow accent">Energy &amp; motion</p><h2>Energy &amp; drives lab</h2><p class="muted">Harmonics, variable-speed drives, solar + storage, EV charging, and standby generation — classroom estimates.</p></div><span class="demo-note">Illustrative only</span></div>
+          <aside class="learning-safety"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>These are simplified teaching estimates. Real designs need manufacturer data, site surveys, and a qualified engineer's verification against the applicable standards.</p></aside>
+          <div class="feature-grid">
+            <article class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">Power quality</p><h3>Harmonic distortion (THD)</h3></div></div>
+              <form class="learning-form" id="thd-form">
+                <div class="learning-form-grid">
+                  <label for="thd-fundamental">Fundamental (A or V)<input id="thd-fundamental" type="number" min="0.1" step="0.1" value="100" required></label>
+                  <label for="thd-harmonics">Harmonic magnitudes (comma-separated)<input id="thd-harmonics" type="text" value="10, 20, 30" required></label>
+                </div>
+                <button class="primary-button" type="submit">Compute THD</button>
+              </form>
+              <article class="learning-result" id="thd-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Enter the fundamental and harmonic magnitudes.</p></article>
+            </article>
+            <article class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">Drives</p><h3>Variable-speed drive savings</h3></div></div>
+              <form class="learning-form" id="vfd-form">
+                <div class="learning-form-grid">
+                  <label for="vfd-kw">Motor rating (kW)<input id="vfd-kw" type="number" min="0.1" step="0.1" value="10" required></label>
+                  <label for="vfd-hours">Operating hours/year<input id="vfd-hours" type="number" min="1" step="1" value="4000" required></label>
+                  <label for="vfd-load">Average load fraction (0–1)<input id="vfd-load" type="number" min="0.1" max="1" step="0.05" value="0.5" required></label>
+                  <label for="vfd-tariff">Tariff (per kWh)<input id="vfd-tariff" type="number" min="0" step="0.01" value="50"></label>
+                </div>
+                <button class="primary-button" type="submit">Estimate savings</button>
+              </form>
+              <article class="learning-result" id="vfd-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Enter the motor and load details.</p></article>
+            </article>
+            <article class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">Solar + storage</p><h3>PV array &amp; battery autonomy</h3></div></div>
+              <form class="learning-form" id="pv-form">
+                <div class="learning-form-grid">
+                  <label for="pv-watts">Panel rating (W)<input id="pv-watts" type="number" min="1" step="1" value="400" required></label>
+                  <label for="pv-count">Panel count<input id="pv-count" type="number" min="1" step="1" value="10" required></label>
+                  <label for="pv-sun">Peak sun hours/day<input id="pv-sun" type="number" min="0.5" step="0.1" value="5" required></label>
+                  <label for="pv-load">Daily load (kWh)<input id="pv-load" type="number" min="0" step="0.1" value="20" required></label>
+                  <label for="pv-battery">Battery capacity (kWh)<input id="pv-battery" type="number" min="0" step="0.1" value="50" required></label>
+                  <label for="pv-autonomy">Autonomy (days)<input id="pv-autonomy" type="number" min="1" step="1" value="1"></label>
+                </div>
+                <button class="primary-button" type="submit">Size the system</button>
+              </form>
+              <article class="learning-result" id="pv-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Enter the array and load details.</p></article>
+            </article>
+            <article class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">EV charging</p><h3>EV charger demand</h3></div></div>
+              <form class="learning-form" id="ev-form">
+                <div class="learning-form-grid">
+                  <label for="ev-kw">Charger rating (kW)<input id="ev-kw" type="number" min="1" step="0.1" value="7" required></label>
+                  <label for="ev-count">Number of chargers<input id="ev-count" type="number" min="1" step="1" value="4" required></label>
+                  <label for="ev-diversity">Diversity factor (0–1)<input id="ev-diversity" type="number" min="0.1" max="1" step="0.05" value="0.8" required></label>
+                  <label for="ev-supply">Available supply (kVA)<input id="ev-supply" type="number" min="1" step="1" value="40" required></label>
+                </div>
+                <button class="primary-button" type="submit">Check demand</button>
+              </form>
+              <article class="learning-result" id="ev-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Enter the charger and supply details.</p></article>
+            </article>
+            <article class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">Standby power</p><h3>Generator sizing</h3></div></div>
+              <form class="learning-form" id="genset-form">
+                <div class="learning-form-grid">
+                  <label for="genset-load">Connected load (kVA)<input id="genset-load" type="number" min="0.1" step="0.1" value="100" required></label>
+                  <label for="genset-motor">Largest motor start (kVA)<input id="genset-motor" type="number" min="0" step="0.1" value="50"></label>
+                  <label for="genset-margin">Spare margin (0–1)<input id="genset-margin" type="number" min="0" max="1" step="0.05" value="0.25"></label>
+                </div>
+                <button class="primary-button" type="submit">Recommend a rating</button>
+              </form>
+              <article class="learning-result" id="genset-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Enter the load and margin.</p></article>
+            </article>
+          </div>
         </section>
 
         <section class="module" id="module-learning-paths">
