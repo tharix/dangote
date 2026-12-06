@@ -142,6 +142,19 @@ The learning paths connect existing lessons with five classroom activities: veri
 
 These activities are deliberately limited learning aids. The verification checklist is not a field-test procedure or compliance certificate; the protection comparison does not establish coordination or selectivity; the single-line builder is not a construction drawing; the motor starter has no physical I/O or safety functions; and renewable estimates omit site and equipment design factors. Do not use any of their outputs to design, test, install, or operate real electrical systems.
 
+## Extended engineering modules
+
+- **Design & Compliance** — power-factor correction capacitor sizing, earth-fault loop impedance (`Zs`) check against the disconnection limit, and a ten-step inspection & test schedule (IEC 60364-6) exportable to CSV or PDF.
+- **Arc Flash & Safety** — flags shock and arc-flash hazards from working voltage and available fault current, and states that incident energy and the arc-flash boundary require an IEEE 1584 / NFPA 70E study. It deliberately does not compute an incident-energy number.
+- **Energy & Drives** — total harmonic distortion (THD) guideline check, variable-speed-drive energy savings vs. throttling, a PV array + battery autonomy estimate, EV charging demand vs. supply, and genset rating with motor-start margin.
+- **Transformer & UPS sizing** — distribution-transformer rating with ambient, altitude, harmonic and future-growth factors, and UPS/battery-bank sizing for a target autonomy.
+- **Explainable signal model** — a transparent, on-device nearest-centroid classifier. You supply labelled examples (or load the synthetic demo set), train the model, then classify a new signal and see ranked per-feature contributions. It complements the optional local diagnosis service and never invents engineering data.
+- **Fault-injection challenge** — qualitative fault scenarios with a safest-response choice, scoring, accuracy, streak and a persisted best score.
+
+## Accessibility, offline and internationalisation
+
+Dark mode (persisted), a PWA manifest and service worker for offline use, and a language selector (English, Hausa, Yoruba, Igbo) that translates navigation and module headings with an English fallback. Yoruba and Igbo use ASCII transliteration for offline font safety.
+
 ## PLC simulator
 
 The PLC Simulator includes editable ladder-logic examples for a seal-in motor starter, an interlocked conveyor, a tank pump, and analog level control. Toggle simulated digital inputs and scaled 0–100% analog inputs; edit NO/NC contacts, analog comparisons, output coils and setpoints; add series contacts, parallel branches, rungs, TON timers, and CTU counters. Run a single scan or a continuous scan loop to observe the I/O image, timer/counter states, a rung-by-rung scan explanation, and digital output trend. Training faults can force a digital input on/off or inhibit an output channel. Three ladder challenges run defined test sequences against the current program, and three evidence-led troubleshooting cases record attempts and completion offline.

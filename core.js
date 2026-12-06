@@ -581,12 +581,741 @@
     { step: 10, test: 'Functional test', instrument: 'Visual / operation', acceptance: 'All accessories operate correctly' }
   ];
 
+  function calculateHarmonicDistortion(input) {
+    const fundamental = Number(input.fundamental);
+    const harmonics = Array.isArray(input.harmonics) ? input.harmonics.map(Number) : [];
+    const valid = Number.isFinite(fundamental) && fundamental > 0 &&
+      harmonics.length > 0 && harmonics.every(value => Number.isFinite(value) && value >= 0);
+    if (!valid) {
+      return { valid: false, thdPercent: 0, limitPercent: 5, withinLimit: false,
+        message: 'Enter a fundamental > 0 and one or more harmonic magnitudes (≥ 0).' };
+    }
+    const sumSquares = harmonics.reduce((total, value) => total + value * value, 0);
+    const thdPercent = (Math.sqrt(sumSquares) / fundamental) * 100;
+    const limitPercent = 5;
+    return {
+      valid: true,
+      thdPercent: round(thdPercent, 2), limitPercent,
+      withinLimit: thdPercent <= limitPercent,
+      message: thdPercent <= limitPercent
+        ? `THD ${round(thdPercent, 2)}% is within the ${limitPercent}% classroom guideline.`
+        : `THD ${round(thdPercent, 2)}% exceeds the ${limitPercent}% guideline — consider filtering.`
+    };
+  }
+
+  function calculateVfdSavings(input) {
+    const motorKw = Number(input.motorKw);
+    const hours = Number(input.hoursPerYear);
+    const load = Number(input.loadFraction);
+    const tariff = Number(input.tariff) > 0 ? Number(input.tariff) : 50;
+    const valid = Number.isFinite(motorKw) && motorKw > 0 &&
+      Number.isFinite(hours) && hours > 0 &&
+      Number.isFinite(load) && load > 0 && load <= 1;
+    if (!valid) {
+      return { valid: false, throttleKwh: 0, vfdKwh: 0, savedKwh: 0, savedCost: 0,
+        message: 'Enter motor kW > 0, hours > 0 and a load fraction in (0, 1].' };
+    }
+    const throttlePower = motorKw * (0.25 + 0.75 * load);
+    const vfdPower = motorKw * Math.pow(load, 3) / 0.95;
+    const throttleKwh = throttlePower * hours;
+    const vfdKwh = vfdPower * hours;
+    const savedKwh = Math.max(0, throttleKwh - vfdKwh);
+    return {
+      valid: true,
+      throttleKwh: round(throttleKwh, 1), vfdKwh: round(vfdKwh, 1),
+      savedKwh: round(savedKwh, 1), savedCost: round(savedKwh * tariff, 2),
+      message: `A VSD could save about ${round(savedKwh, 0)} kWh/year (~${round(savedKwh * tariff, 0)} currency units).`
+    };
+  }
+
+  function calculatePvArray(input) {
+    const panelW = Number(input.panelW);
+    const panelCount = Number(input.panelCount);
+    const peakSunHours = Number(input.peakSunHours);
+    const loss = Number(input.systemLoss) > 0 ? Number(input.systemLoss) : 0.8;
+    const dailyLoad = Number(input.dailyLoadKwh);
+    const autonomy = Number(input.autonomyDays) > 0 ? Number(input.autonomyDays) : 1;
+    const dod = Number(input.depthOfDischarge) > 0 && Number(input.depthOfDischarge) <= 1 ? Number(input.depthOfDischarge) : 0.5;
+    const batteryKwh = Number(input.batteryKwh);
+    const valid = [panelW, panelCount, peakSunHours, dailyLoad, batteryKwh].every(Number.isFinite) &&
+      panelW > 0 && panelCount > 0 && peakSunHours > 0 && dailyLoad >= 0 && batteryKwh >= 0;
+    if (!valid) {
+      return { valid: false, arrayKwp: 0, dailyKwh: 0, requiredBatteryKwh: 0, batteryAdequate: false,
+        message: 'Enter panel watts/count, peak sun hours, daily load and battery kWh.' };
+    }
+    const arrayKwp = (panelW * panelCount) / 1000;
+    const dailyKwh = arrayKwp * peakSunHours * loss;
+    const requiredBatteryKwh = (dailyLoad * autonomy) / dod;
+    const batteryAdequate = batteryKwh + 1e-9 >= requiredBatteryKwh;
+    return {
+      valid: true,
+      arrayKwp: round(arrayKwp, 3), dailyKwh: round(dailyKwh, 2),
+      requiredBatteryKwh: round(requiredBatteryKwh, 2), batteryAdequate,
+      generationAdequate: dailyKwh >= dailyLoad,
+      message: `Array ${round(arrayKwp, 2)} kWp yields ~${round(dailyKwh, 1)} kWh/day; battery ${batteryAdequate ? 'meets' : 'is below'} the ${round(requiredBatteryKwh, 1)} kWh autonomy target.`
+    };
+  }
+
+  function calculateEvCharging(input) {
+    const chargerKw = Number(input.chargerKw);
+    const count = Number(input.count);
+    const diversity = Number(input.diversity);
+    const supplyKva = Number(input.supplyKva);
+    const pf = Number(input.pf) > 0 && Number(input.pf) <= 1 ? Number(input.pf) : 0.95;
+    const valid = Number.isFinite(chargerKw) && chargerKw > 0 &&
+      Number.isInteger(count) && count > 0 &&
+      Number.isFinite(diversity) && diversity > 0 && diversity <= 1 &&
+      Number.isFinite(supplyKva) && supplyKva > 0;
+    if (!valid) {
+      return { valid: false, demandKva: 0, withinSupply: false,
+        message: 'Enter charger kW > 0, a whole count > 0, diversity in (0, 1] and supply kVA > 0.' };
+    }
+    const demandKw = chargerKw * count * diversity;
+    const demandKva = demandKw / pf;
+    const withinSupply = demandKva <= supplyKva;
+    return {
+      valid: true,
+      demandKw: round(demandKw, 2), demandKva: round(demandKva, 2), supplyKva,
+      withinSupply,
+      message: withinSupply
+        ? `EV demand ${round(demandKva, 1)} kVA is within the ${supplyKva} kVA supply.`
+        : `EV demand ${round(demandKva, 1)} kVA exceeds the ${supplyKva} kVA supply — apply load management.`
+    };
+  }
+
+  function calculateGenset(input) {
+    const loadKva = Number(input.loadKva);
+    const largestMotorStartKva = Number(input.largestMotorStartKva) > 0 ? Number(input.largestMotorStartKva) : 0;
+    const margin = Number(input.margin) > 0 ? Number(input.margin) : 0.25;
+    const valid = Number.isFinite(loadKva) && loadKva > 0;
+    if (!valid) {
+      return { valid: false, recommendedKva: 0, message: 'Enter the connected load in kVA (> 0).' };
+    }
+    const withMargin = loadKva * (1 + margin);
+    const requiredKva = withMargin + largestMotorStartKva;
+    const standardSizes = [5, 8, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 125, 150, 200, 250, 300, 350, 400, 500, 600, 800, 1000, 1250, 1500];
+    const recommendedKva = standardSizes.find(size => size >= requiredKva) || Math.ceil(requiredKva / 100) * 100;
+    return {
+      valid: true,
+      requiredKva: round(requiredKva, 2), recommendedKva,
+      message: `Select at least a ${recommendedKva} kVA genset (${round(requiredKva, 1)} kVA required with ${round(margin * 100, 0)}% margin).`
+    };
+  }
+
+  function scheduleReview(prior, rating, now) {
+    const time = now ? new Date(now) : new Date();
+    if (Number.isNaN(time.getTime())) {
+      return { valid: false, repetitions: 0, interval: 0, ease: 2.5, dueAt: null,
+        message: 'Provide a valid date/time.' };
+    }
+    const q = Number(rating);
+    if (!Number.isFinite(q) || q < 0 || q > 5) {
+      return { valid: false, repetitions: 0, interval: 0, ease: 2.5, dueAt: null,
+        message: 'Rating must be between 0 and 5.' };
+    }
+    const prev = prior && typeof prior === 'object' ? prior : {};
+    let ease = Number(prev.ease) > 0 ? Number(prev.ease) : 2.5;
+    let interval = Number(prev.interval) > 0 ? Number(prev.interval) : 0;
+    let repetitions = Number.isInteger(prev.repetitions) && prev.repetitions >= 0 ? prev.repetitions : 0;
+    if (q < 3) {
+      repetitions = 0;
+      interval = 1;
+    } else {
+      if (repetitions === 0) interval = 1;
+      else if (repetitions === 1) interval = 6;
+      else interval = Math.round(interval * ease);
+      ease = ease + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02));
+      if (ease < 1.3) ease = 1.3;
+      repetitions += 1;
+    }
+    const due = new Date(time.getTime() + interval * 86400000);
+    return {
+      valid: true, repetitions, interval, ease: round(ease, 2),
+      dueAt: due.toISOString(),
+      message: `Next review in ${interval} day${interval === 1 ? '' : 's'} (repetition ${repetitions}).`
+    };
+  }
+
+  function assessArcFlashRisk(input) {
+    const voltage = Number(input.voltage);
+    const availableFaultCurrent = Number(input.availableFaultCurrent);
+    const valid = Number.isFinite(voltage) && voltage > 0;
+    if (!valid) {
+      return { valid: false, shockHazard: false, arcFlashHazard: false, studyRequired: true,
+        message: 'Enter the working voltage (> 0).' };
+    }
+    const shockHazard = voltage >= 50;
+    const arcFlashHazard = voltage >= 50 && Number.isFinite(availableFaultCurrent) && availableFaultCurrent > 0;
+    return {
+      valid: true, shockHazard, arcFlashHazard, studyRequired: true,
+      message: arcFlashHazard
+        ? 'An arc-flash hazard exists. Incident energy and the arc-flash boundary require an IEEE 1584 / NFPA 70E study by a qualified engineer — this tool does not calculate a safe number.'
+        : shockHazard
+          ? 'Shock hazard present (≥ 50 V). Verify isolation and PPE; arc-flash study still required if fault current is available.'
+          : 'Below 50 V the shock risk is lower, but a qualified assessment is still required before work.'
+    };
+  }
+
+  const signalFeatureKeys = [
+    'current_rms', 'current_crest', 'voltage_rms', 'voltage_sag',
+    'vibration_rms', 'temperature_mean', 'temperature_spread'
+  ];
+
+  function parseSignalChannel(values, label) {
+    const tokens = (Array.isArray(values) ? values.map(String) : String(values ?? '').split(/[,\s]+/))
+      .map(token => token.trim())
+      .filter(token => token !== '');
+    if (!tokens.length || tokens.length > 100000) {
+      throw new Error(`${label} must be a non-empty list of finite numbers.`);
+    }
+    const samples = tokens.map(Number);
+    if (samples.some(value => !Number.isFinite(value))) {
+      throw new Error(`${label} contains a value that is not a finite number.`);
+    }
+    return samples;
+  }
+
+  function mean(values) {
+    return values.reduce((sum, value) => sum + value, 0) / values.length;
+  }
+
+  function rms(values) {
+    return Math.sqrt(mean(values.map(value => value * value)));
+  }
+
+  function engineerSignalFeatures(signals = {}) {
+    const current = parseSignalChannel(signals.current, 'Current');
+    const voltage = parseSignalChannel(signals.voltage, 'Voltage');
+    const vibration = parseSignalChannel(signals.vibration, 'Vibration');
+    const temperature = parseSignalChannel(signals.temperature, 'Temperature');
+    const currentRms = rms(current);
+    const voltageMean = mean(voltage);
+    const currentPeak = Math.max(...current.map(Math.abs));
+    const features = {
+      current_rms: currentRms,
+      current_crest: currentRms > 0 ? currentPeak / currentRms : 0,
+      voltage_rms: rms(voltage),
+      voltage_sag: voltageMean !== 0 ? (voltageMean - Math.min(...voltage)) / Math.abs(voltageMean) : 0,
+      vibration_rms: rms(vibration),
+      temperature_mean: mean(temperature),
+      temperature_spread: Math.max(...temperature) - Math.min(...temperature)
+    };
+    return {
+      valid: true,
+      features: Object.fromEntries(signalFeatureKeys.map(key => [key, round(features[key], 6)]))
+    };
+  }
+
+  function trainCentroidModel(examples) {
+    if (!Array.isArray(examples) || examples.length < 2) {
+      return { valid: false, message: 'Provide at least two labelled examples.' };
+    }
+    const grouped = new Map();
+    for (const example of examples) {
+      const label = example && example.label;
+      const features = example && example.features;
+      if (typeof label !== 'string' || !label.trim()) {
+        return { valid: false, message: 'Every example needs a non-empty label.' };
+      }
+      if (!features || signalFeatureKeys.some(key => !Number.isFinite(Number(features[key])))) {
+        return { valid: false, message: 'Every example needs all model features as finite numbers.' };
+      }
+      if (!grouped.has(label)) grouped.set(label, []);
+      grouped.get(label).push(Object.fromEntries(signalFeatureKeys.map(key => [key, Number(features[key])])));
+    }
+    const classes = [...grouped.keys()];
+    if (classes.length < 2) {
+      return { valid: false, message: 'Provide examples for at least two different classes.' };
+    }
+    const centroids = {};
+    const ranges = {};
+    const all = [];
+    grouped.forEach((rows, label) => {
+      centroids[label] = Object.fromEntries(signalFeatureKeys.map(key => [key, mean(rows.map(row => row[key]))]));
+      all.push(...rows);
+    });
+    signalFeatureKeys.forEach(key => {
+      const values = all.map(row => row[key]);
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      ranges[key] = { min, max, span: max - min || 1 };
+    });
+    return { valid: true, classes, centroids, ranges, featureKeys: signalFeatureKeys.slice() };
+  }
+
+  function classifySignal(model, features) {
+    if (!model || model.valid !== true) {
+      return { valid: false, message: 'Train the model before classifying.' };
+    }
+    if (!features || signalFeatureKeys.some(key => !Number.isFinite(Number(features[key])))) {
+      return { valid: false, message: 'Provide all model features as finite numbers.' };
+    }
+    const normalize = (value, key) => (value - model.ranges[key].min) / model.ranges[key].span;
+    const query = Object.fromEntries(signalFeatureKeys.map(key => [key, normalize(Number(features[key]), key)]));
+    const distances = model.classes.map(label => {
+      const centroid = model.centroids[label];
+      const squared = signalFeatureKeys.reduce((sum, key) => {
+        const delta = query[key] - normalize(centroid[key], key);
+        return sum + delta * delta;
+      }, 0);
+      return { label, distance: Math.sqrt(squared) };
+    });
+    const weights = distances.map(entry => 1 / (entry.distance + 1e-6));
+    const totalWeight = weights.reduce((sum, value) => sum + value, 0);
+    const probabilities = {};
+    distances.forEach((entry, index) => { probabilities[entry.label] = weights[index] / totalWeight; });
+    const ranked = [...distances].sort((a, b) => a.distance - b.distance);
+    const predicted = ranked[0].label;
+    const runnerUp = ranked[1].label;
+    const contributions = signalFeatureKeys.map(key => {
+      const pullToWinner = (query[key] - normalize(model.centroids[runnerUp][key], key)) ** 2 -
+        (query[key] - normalize(model.centroids[predicted][key], key)) ** 2;
+      return { feature: key, value: round(pullToWinner, 6) };
+    }).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+    return {
+      valid: true,
+      predicted,
+      confidence: probabilities[predicted],
+      probabilities: Object.fromEntries(Object.entries(probabilities).map(([label, value]) => [label, round(value, 6)])),
+      contributions
+    };
+  }
+
+  function evaluateChallenge(scenarios, responses) {
+    const list = Array.isArray(scenarios) ? scenarios : [];
+    const answers = responses && typeof responses === 'object' ? responses : {};
+    let correct = 0;
+    let streak = 0;
+    let bestStreak = 0;
+    list.forEach(scenario => {
+      const isCorrect = answers[scenario.id] === scenario.answer;
+      if (isCorrect) {
+        correct += 1;
+        streak += 1;
+        bestStreak = Math.max(bestStreak, streak);
+      } else {
+        streak = 0;
+      }
+    });
+    const total = list.length;
+    const accuracy = total ? correct / total : 0;
+    return {
+      valid: total > 0,
+      correct,
+      total,
+      accuracy: round(accuracy, 4),
+      score: round(accuracy * 100, 1),
+      streak,
+      bestStreak
+    };
+  }
+
+  const transformerRatings = [5, 7.5, 10, 15, 20, 25, 30, 40, 50, 63, 75, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500];
+  const upsRatings = [1, 2, 3, 5, 6, 10, 15, 20, 30, 40, 50, 60, 80, 100, 120, 160, 200];
+
+  function nextStandard(value, ratings) {
+    return ratings.find(rating => rating >= value) || ratings[ratings.length - 1];
+  }
+
+  function calculateTransformerSizing(input = {}) {
+    const loadKva = Number(input.loadKva);
+    const ambientC = Number(input.ambientC ?? 30);
+    const altitudeM = Number(input.altitudeM ?? 1000);
+    const harmonicFactor = Number(input.harmonicFactor ?? 1);
+    const growth = Number(input.growth ?? 0);
+    const valid = Number.isFinite(loadKva) && loadKva > 0 &&
+      Number.isFinite(ambientC) && Number.isFinite(altitudeM) &&
+      Number.isFinite(harmonicFactor) && harmonicFactor >= 1 && Number.isFinite(growth) && growth >= 0;
+    if (!valid) {
+      return { valid: false, message: 'Enter a positive load, and factors within range (harmonic ≥ 1, growth ≥ 0).' };
+    }
+    const ambientFactor = ambientC > 30 ? Math.max(0.5, 1 - 0.01 * (ambientC - 30)) : 1;
+    const altitudeFactor = altitudeM > 1000 ? Math.max(0.5, 1 - 0.0003 * (altitudeM - 1000)) : 1;
+    const deratedRequired = loadKva * (1 + growth) * harmonicFactor / (ambientFactor * altitudeFactor);
+    const recommendedKva = nextStandard(deratedRequired, transformerRatings);
+    return {
+      valid: true,
+      ambientFactor: round(ambientFactor, 3),
+      altitudeFactor: round(altitudeFactor, 3),
+      requiredKva: round(deratedRequired, 2),
+      recommendedKva,
+      message: `Select at least a ${recommendedKva} kVA transformer (${round(deratedRequired, 1)} kVA required after ambient, altitude, harmonic and growth factors).`
+    };
+  }
+
+  function calculateUpsSizing(input = {}) {
+    const loadW = Number(input.loadW);
+    const pf = Number(input.pf ?? 0.9);
+    const efficiency = Number(input.efficiency ?? 0.9);
+    const autonomyMinutes = Number(input.autonomyMinutes ?? 10);
+    const batteryVoltage = Number(input.batteryVoltage ?? 48);
+    const batteryAh = Number(input.batteryAh ?? 100);
+    const depthOfDischarge = Number(input.depthOfDischarge ?? 0.8);
+    const valid = Number.isFinite(loadW) && loadW > 0 &&
+      Number.isFinite(pf) && pf > 0 && pf <= 1 &&
+      Number.isFinite(efficiency) && efficiency > 0 && efficiency <= 1 &&
+      Number.isFinite(autonomyMinutes) && autonomyMinutes > 0 &&
+      Number.isFinite(batteryVoltage) && batteryVoltage > 0 &&
+      Number.isFinite(batteryAh) && batteryAh > 0 &&
+      Number.isFinite(depthOfDischarge) && depthOfDischarge > 0 && depthOfDischarge <= 1;
+    if (!valid) {
+      return { valid: false, message: 'Enter a positive load and ratios within range (pf, efficiency, DoD ≤ 1).' };
+    }
+    const loadVa = loadW / pf;
+    const recommendedUpsKva = nextStandard(loadVa / 1000, upsRatings);
+    const energyWh = loadW * (autonomyMinutes / 60) / (efficiency * depthOfDischarge);
+    const requiredBatteryAh = energyWh / batteryVoltage;
+    const strings = Math.ceil(requiredBatteryAh / batteryAh);
+    return {
+      valid: true,
+      loadVa: round(loadVa, 1),
+      recommendedUpsKva,
+      requiredBatteryAh: round(requiredBatteryAh, 1),
+      strings,
+      message: `Use at least a ${recommendedUpsKva} kVA UPS and ${strings} × ${batteryAh} Ah battery string(s) for ${autonomyMinutes} min autonomy.`
+    };
+  }
+
+  function fitLinearRegression(points) {
+    const pairs = (Array.isArray(points) ? points : [])
+      .map(pair => [Number(pair[0]), Number(pair[1])])
+      .filter(pair => Number.isFinite(pair[0]) && Number.isFinite(pair[1]));
+    const n = pairs.length;
+    if (n < 2) return { valid: false, message: 'Provide at least two finite [x, y] points.' };
+    const meanX = pairs.reduce((sum, pair) => sum + pair[0], 0) / n;
+    const meanY = pairs.reduce((sum, pair) => sum + pair[1], 0) / n;
+    let sxx = 0;
+    let sxy = 0;
+    pairs.forEach(([x, y]) => { sxx += (x - meanX) ** 2; sxy += (x - meanX) * (y - meanY); });
+    if (sxx === 0) return { valid: false, message: 'The x values must not all be identical.' };
+    const slope = sxy / sxx;
+    const intercept = meanY - slope * meanX;
+    let ssTot = 0;
+    let ssRes = 0;
+    pairs.forEach(([x, y]) => {
+      ssTot += (y - meanY) ** 2;
+      ssRes += (y - (slope * x + intercept)) ** 2;
+    });
+    const r2 = ssTot === 0 ? 1 : 1 - ssRes / ssTot;
+    return { valid: true, n, slope, intercept, r2 };
+  }
+
+  function predictLinear(model, x) {
+    if (!model || model.valid !== true || !Number.isFinite(Number(x))) {
+      return { valid: false, message: 'Fit the model and provide a finite x.' };
+    }
+    return { valid: true, y: model.slope * Number(x) + model.intercept };
+  }
+
+  function softmax(scores) {
+    const max = Math.max(...scores);
+    const exps = scores.map(score => Math.exp(score - max));
+    const sum = exps.reduce((total, value) => total + value, 0) || 1;
+    return exps.map(value => value / sum);
+  }
+
+  function trainSoftmaxClassifier(X, y, options = {}) {
+    const epochs = Number.isFinite(options.epochs) ? Math.max(1, Math.floor(options.epochs)) : 200;
+    const lr = Number.isFinite(options.lr) ? options.lr : 0.1;
+    const rows = Array.isArray(X) ? X : [];
+    const labels = Array.isArray(y) ? y : [];
+    if (!rows.length || rows.length !== labels.length) {
+      return { valid: false, message: 'Provide matching feature rows and labels.' };
+    }
+    const d = Array.isArray(rows[0]) ? rows[0].length : 0;
+    if (d === 0 || rows.some(row => !Array.isArray(row) || row.length !== d || row.some(v => !Number.isFinite(Number(v))))) {
+      return { valid: false, message: 'Every row must have the same number of finite features.' };
+    }
+    const classes = Math.max(...labels.map(Number)) + 1;
+    if (!Number.isFinite(classes) || classes < 2 || labels.some(label => !Number.isInteger(Number(label)) || label < 0)) {
+      return { valid: false, message: 'Labels must be non-negative integers with at least two classes.' };
+    }
+    const weights = Array.from({ length: classes }, () => new Array(d).fill(0));
+    const bias = new Array(classes).fill(0);
+    for (let epoch = 0; epoch < epochs; epoch++) {
+      for (let i = 0; i < rows.length; i++) {
+        const xi = rows[i].map(Number);
+        const logits = weights.map((row, c) => row.reduce((sum, w, j) => sum + w * xi[j], bias[c]));
+        const probs = softmax(logits);
+        probs[Number(labels[i])] -= 1;
+        for (let c = 0; c < classes; c++) {
+          bias[c] -= lr * probs[c];
+          for (let j = 0; j < d; j++) weights[c][j] -= lr * probs[c] * xi[j];
+        }
+      }
+    }
+    return { valid: true, classes, d, weights, bias, epochs, lr };
+  }
+
+  function predictSoftmax(model, x) {
+    if (!model || model.valid !== true || !Array.isArray(x) || x.length !== model.d || x.some(v => !Number.isFinite(Number(v)))) {
+      return { valid: false, message: 'Provide a feature vector matching the trained model.' };
+    }
+    const xi = x.map(Number);
+    const logits = model.weights.map((row, c) => row.reduce((sum, w, j) => sum + w * xi[j], model.bias[c]));
+    const probs = softmax(logits);
+    const ranked = probs.map((p, c) => ({ c, p })).sort((a, b) => b.p - a.p);
+    const predicted = ranked[0].c;
+    const runnerUp = ranked[1].c;
+    const contributions = [];
+    for (let j = 0; j < model.d; j++) {
+      contributions.push({ feature: j, value: (model.weights[predicted][j] - model.weights[runnerUp][j]) * xi[j] });
+    }
+    contributions.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+    return { valid: true, predicted, probabilities: probs, contributions };
+  }
+
+  function fitGaussianModel(rows) {
+    const data = (Array.isArray(rows) ? rows : [])
+      .map(row => (Array.isArray(row) ? row.map(Number) : null))
+      .filter(row => row && row.every(Number.isFinite));
+    const n = data.length;
+    if (n < 2) return { valid: false, message: 'Provide at least two finite feature rows.' };
+    const d = data[0].length;
+    if (d === 0 || data.some(row => row.length !== d)) {
+      return { valid: false, message: 'Every row must have the same number of features.' };
+    }
+    const mean = new Array(d).fill(0);
+    data.forEach(row => row.forEach((value, j) => { mean[j] += value / n; }));
+    const variance = new Array(d).fill(0);
+    data.forEach(row => row.forEach((value, j) => { variance[j] += (value - mean[j]) ** 2 / n; }));
+    return { valid: true, n, d, mean, variance };
+  }
+
+  function anomalyScore(model, x, options = {}) {
+    const threshold = Number.isFinite(options.threshold) ? options.threshold : 9;
+    if (!model || model.valid !== true || !Array.isArray(x) || x.length !== model.d || x.some(v => !Number.isFinite(Number(v)))) {
+      return { valid: false, message: 'Provide a feature vector matching the fitted model.' };
+    }
+    const contributions = x.map((value, j) => {
+      const variance = model.variance[j] > 0 ? model.variance[j] : 1;
+      return { feature: j, value: (value - model.mean[j]) ** 2 / variance };
+    });
+    const score = contributions.reduce((sum, item) => sum + item.value, 0) / model.d;
+    contributions.sort((a, b) => b.value - a.value);
+    return { valid: true, score, threshold, anomaly: score > threshold, contributions };
+  }
+
+  function movingAverageForecast(series, window, horizon) {
+    const values = (Array.isArray(series) ? series : []).map(Number);
+    const w = Math.max(1, Math.floor(Number(window) || 1));
+    const h = Math.max(1, Math.floor(Number(horizon) || 1));
+    if (values.length < w || values.some(value => !Number.isFinite(value))) {
+      return { valid: false, message: `Provide at least ${w} finite values.` };
+    }
+    const history = values.slice();
+    const forecasts = [];
+    for (let step = 0; step < h; step++) {
+      const slice = history.slice(history.length - w);
+      const next = slice.reduce((sum, value) => sum + value, 0) / w;
+      forecasts.push(next);
+      history.push(next);
+    }
+    let mae = 0;
+    let counted = 0;
+    for (let t = w; t < values.length; t++) {
+      const slice = values.slice(t - w, t);
+      const fitted = slice.reduce((sum, value) => sum + value, 0) / w;
+      mae += Math.abs(values[t] - fitted);
+      counted++;
+    }
+    return { valid: true, window: w, horizon: h, forecasts, mae: counted ? mae / counted : 0 };
+  }
+
+  function holtLinearForecast(series, options = {}) {
+    const values = (Array.isArray(series) ? series : []).map(Number);
+    const alpha = Number.isFinite(options.alpha) ? Math.min(1, Math.max(0, options.alpha)) : 0.5;
+    const beta = Number.isFinite(options.beta) ? Math.min(1, Math.max(0, options.beta)) : 0.3;
+    const horizon = Math.max(1, Math.floor(Number(options.horizon) || 1));
+    if (values.length < 2 || values.some(value => !Number.isFinite(value))) {
+      return { valid: false, message: 'Provide at least two finite values.' };
+    }
+    let level = values[0];
+    let trend = values[1] - values[0];
+    for (let t = 1; t < values.length; t++) {
+      const prevLevel = level;
+      level = alpha * values[t] + (1 - alpha) * (level + trend);
+      trend = beta * (level - prevLevel) + (1 - beta) * trend;
+    }
+    const forecasts = [];
+    for (let step = 1; step <= horizon; step++) forecasts.push(level + step * trend);
+    return { valid: true, level, trend, horizon, forecasts };
+  }
+
+  function trainMlpClassifier(X, y, options = {}) {
+    const hidden = Math.max(1, Math.floor(Number(options.hidden) || 4));
+    const epochs = Number.isFinite(options.epochs) ? Math.max(1, Math.floor(options.epochs)) : 500;
+    const lr = Number.isFinite(options.lr) ? options.lr : 0.1;
+    const rows = Array.isArray(X) ? X : [];
+    const labels = Array.isArray(y) ? y : [];
+    if (!rows.length || rows.length !== labels.length) {
+      return { valid: false, message: 'Provide matching feature rows and labels.' };
+    }
+    const d = Array.isArray(rows[0]) ? rows[0].length : 0;
+    if (d === 0 || rows.some(row => !Array.isArray(row) || row.length !== d || row.some(v => !Number.isFinite(Number(v))))) {
+      return { valid: false, message: 'Every row must have the same number of finite features.' };
+    }
+    const classes = Math.max(...labels.map(Number)) + 1;
+    if (!Number.isFinite(classes) || classes < 2 || labels.some(label => !Number.isInteger(Number(label)) || label < 0)) {
+      return { valid: false, message: 'Labels must be non-negative integers with at least two classes.' };
+    }
+    const W1 = Array.from({ length: hidden }, (_, h) => Array.from({ length: d }, (_, j) => 0.1 * Math.sin((h + 1) * (j + 1) + 1)));
+    const b1 = new Array(hidden).fill(0);
+    const W2 = Array.from({ length: classes }, (_, c) => Array.from({ length: hidden }, (_, h) => 0.1 * Math.cos((c + 1) * (h + 1) + 1)));
+    const b2 = new Array(classes).fill(0);
+    const forward = xi => {
+      const z1 = W1.map((row, h) => row.reduce((sum, w, j) => sum + w * xi[j], b1[h]));
+      const a1 = z1.map(Math.tanh);
+      const logits = W2.map((row, c) => row.reduce((sum, w, h) => sum + w * a1[h], b2[c]));
+      return { z1, a1, probs: softmax(logits) };
+    };
+    for (let epoch = 0; epoch < epochs; epoch++) {
+      for (let i = 0; i < rows.length; i++) {
+        const xi = rows[i].map(Number);
+        const { z1, a1, probs } = forward(xi);
+        const dLogits = probs.slice();
+        dLogits[Number(labels[i])] -= 1;
+        const dW2 = W2.map((row, c) => row.map((_, h) => dLogits[c] * a1[h]));
+        const db2 = dLogits.slice();
+        const da1 = new Array(hidden).fill(0);
+        for (let c = 0; c < classes; c++) for (let h = 0; h < hidden; h++) da1[h] += W2[c][h] * dLogits[c];
+        const dz1 = da1.map((value, h) => value * (1 - a1[h] * a1[h]));
+        const dW1 = W1.map((row, h) => row.map((_, j) => dz1[h] * xi[j]));
+        const db1 = dz1.slice();
+        for (let c = 0; c < classes; c++) { b2[c] -= lr * db2[c]; for (let h = 0; h < hidden; h++) W2[c][h] -= lr * dW2[c][h]; }
+        for (let h = 0; h < hidden; h++) { b1[h] -= lr * db1[h]; for (let j = 0; j < d; j++) W1[h][j] -= lr * dW1[h][j]; }
+        void z1;
+      }
+    }
+    return { valid: true, d, classes, hidden, W1, b1, W2, b2, epochs, lr };
+  }
+
+  function predictMlp(model, x) {
+    if (!model || model.valid !== true || !Array.isArray(x) || x.length !== model.d || x.some(v => !Number.isFinite(Number(v)))) {
+      return { valid: false, message: 'Provide a feature vector matching the trained model.' };
+    }
+    const xi = x.map(Number);
+    const z1 = model.W1.map((row, h) => row.reduce((sum, w, j) => sum + w * xi[j], model.b1[h]));
+    const a1 = z1.map(Math.tanh);
+    const logits = model.W2.map((row, c) => row.reduce((sum, w, h) => sum + w * a1[h], model.b2[c]));
+    const probs = softmax(logits);
+    const predicted = probs.indexOf(Math.max(...probs));
+    const dLogits = new Array(model.classes).fill(0);
+    dLogits[predicted] = 1;
+    const da1 = new Array(model.hidden).fill(0);
+    for (let c = 0; c < model.classes; c++) for (let h = 0; h < model.hidden; h++) da1[h] += model.W2[c][h] * dLogits[c];
+    const dz1 = da1.map((value, h) => value * (1 - a1[h] * a1[h]));
+    const gradX = new Array(model.d).fill(0);
+    for (let h = 0; h < model.hidden; h++) for (let j = 0; j < model.d; j++) gradX[j] += model.W1[h][j] * dz1[h];
+    const contributions = gradX.map((g, j) => ({ feature: j, value: g * xi[j] })).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+    return { valid: true, predicted, probabilities: probs, contributions };
+  }
+
+  function seededShuffle(array, seed) {
+    let state = (Number(seed) >>> 0) || 1;
+    const result = array.slice();
+    for (let i = result.length - 1; i > 0; i--) {
+      state = (state * 1664525 + 1013904223) >>> 0;
+      const j = state % (i + 1);
+      const tmp = result[i];
+      result[i] = result[j];
+      result[j] = tmp;
+    }
+    return result;
+  }
+
+  function trainTestSplit(X, y, testFraction = 0.25, seed = 1) {
+    const rows = Array.isArray(X) ? X : [];
+    const labels = Array.isArray(y) ? y : [];
+    const fraction = Number.isFinite(testFraction) ? Math.min(0.9, Math.max(0.05, testFraction)) : 0.25;
+    if (!rows.length || rows.length !== labels.length) {
+      return { valid: false, message: 'Provide matching feature rows and labels.' };
+    }
+    const order = seededShuffle(rows.map((_, index) => index), seed);
+    const testCount = Math.max(1, Math.round(rows.length * fraction));
+    const testIdx = new Set(order.slice(0, testCount));
+    const trainX = [];
+    const trainY = [];
+    const testX = [];
+    const testY = [];
+    rows.forEach((row, index) => {
+      if (testIdx.has(index)) { testX.push(row); testY.push(labels[index]); }
+      else { trainX.push(row); trainY.push(labels[index]); }
+    });
+    if (!trainX.length || !testX.length || new Set(trainY).size < 2) {
+      return { valid: false, message: 'The split must leave at least two classes in the training set.' };
+    }
+    return { valid: true, trainX, trainY, testX, testY, testCount: testX.length };
+  }
+
+  function confusionMatrix(yTrue, yPred, classes) {
+    const k = Number.isFinite(classes) ? classes : (Math.max(...yTrue, ...yPred) + 1);
+    const matrix = Array.from({ length: k }, () => new Array(k).fill(0));
+    yTrue.forEach((label, index) => {
+      const t = Number(label);
+      const p = Number(yPred[index]);
+      if (t >= 0 && t < k && p >= 0 && p < k) matrix[t][p] += 1;
+    });
+    return { valid: true, classes: k, matrix };
+  }
+
+  function classificationReport(yTrue, yPred, classes) {
+    const cm = confusionMatrix(yTrue, yPred, classes);
+    if (!cm.valid) return cm;
+    const k = cm.classes;
+    const perClass = [];
+    let correct = 0;
+    for (let c = 0; c < k; c++) {
+      const tp = cm.matrix[c][c];
+      let fp = 0;
+      let fn = 0;
+      for (let r = 0; r < k; r++) {
+        if (r !== c) fp += cm.matrix[r][c];
+        if (r !== c) fn += cm.matrix[c][r];
+      }
+      const precision = tp + fp === 0 ? 0 : tp / (tp + fp);
+      const recall = tp + fn === 0 ? 0 : tp / (tp + fn);
+      const f1 = precision + recall === 0 ? 0 : 2 * precision * recall / (precision + recall);
+      perClass.push({ class: c, precision, recall, f1, support: tp + fn });
+      correct += tp;
+    }
+    let grand = 0;
+    cm.matrix.forEach(row => row.forEach(value => { grand += value; }));
+    const accuracy = grand ? correct / grand : 0;
+    const macro = perClass.reduce((acc, item) => {
+      acc.precision += item.precision / k;
+      acc.recall += item.recall / k;
+      acc.f1 += item.f1 / k;
+      return acc;
+    }, { precision: 0, recall: 0, f1: 0 });
+    return {
+      valid: true,
+      classes: k,
+      accuracy,
+      macro: { precision: macro.precision, recall: macro.recall, f1: macro.f1 },
+      perClass,
+      confusion: cm.matrix
+    };
+  }
+
   return {
     calculateLoadSizing, calculateScheduleSizing, calculateMotorDesign,
     calculateLedResistor, calculateTransistorBaseResistor,
     calculateVoltageDivider, calculateRcNetwork,
     validatePlcProgram, calculatePlcScan,
     calculatePowerFactorCorrection, calculateEarthFaultLoop,
-    toCsv, inspectionTestSchedule
+    toCsv, inspectionTestSchedule,
+    calculateHarmonicDistortion, calculateVfdSavings, calculatePvArray,
+    calculateEvCharging, calculateGenset,
+    scheduleReview, assessArcFlashRisk,
+    engineerSignalFeatures, trainCentroidModel, classifySignal, evaluateChallenge,
+    signalFeatureKeys,
+    calculateTransformerSizing, calculateUpsSizing,
+    fitLinearRegression, predictLinear,
+    trainSoftmaxClassifier, predictSoftmax,
+    fitGaussianModel, anomalyScore,
+    movingAverageForecast, holtLinearForecast,
+    trainMlpClassifier, predictMlp,
+    seededShuffle, trainTestSplit, confusionMatrix, classificationReport
   };
 }));

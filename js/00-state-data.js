@@ -8,8 +8,12 @@ const moduleTitles = {
   verification: 'Verification practice',
   'protection-coordination': 'Protection coordination lab',
   compliance: 'Design & compliance',
+  'arc-flash': 'Arc flash & safety',
   'single-line': 'Single-line diagram builder',
   renewables: 'Renewable energy learning lab',
+  'energy-drives': 'Energy & drives lab',
+  'backup-supply': 'Transformer & UPS sizing',
+  'ai-lab': 'Advanced AI & ML lab',
   'learning-paths': 'Electrical learning paths',
   components: 'Component selection wizard',
   boq: 'Bill of quantities',
@@ -19,6 +23,8 @@ const moduleTitles = {
   'station-diagnostics': 'Power-station diagnostics lab',
   'electronics-lab': 'Electronics design & troubleshooting',
   'fault-diagnosis': 'Early fault detection &amp; diagnosis AI',
+  'signal-model': 'On-device explainable model',
+  'fault-challenge': 'Fault-injection challenge',
   library: 'Datasheet library',
   review: 'Instructor review',
   profile: 'Offline profile'
@@ -549,7 +555,9 @@ const moduleRenderers = {
   review: () => renderReview(),
   profile: () => renderAdminTools(),
   'circuit-builder': () => { renderCircuitWalkthrough(); renderVirtualInstruments(); },
-  'fault-diagnosis': () => { if (onFaultDiagnosisOpen) onFaultDiagnosisOpen(); }
+  'fault-diagnosis': () => { if (onFaultDiagnosisOpen) onFaultDiagnosisOpen(); },
+  'signal-model': () => renderSignalModel(),
+  'fault-challenge': () => renderFaultChallenge()
 };
 function ensureModuleRendered(moduleId) {
   if (renderedModules.has(moduleId)) return;
@@ -865,4 +873,184 @@ function renderEngineeringPlot(id, { xLabel, yLabel, series }) {
   ).join('');
   target.innerHTML = `<svg class="plot-svg" viewBox="0 0 720 205" role="img" aria-label="${escapeHtml(`${yLabel} by ${xLabel}`)}"><g>${grid}</g><path class="plot-axis" d="M${left} ${top}V${top + height}H${left + width}"/><text class="plot-axis-label" x="12" y="18">${escapeHtml(yLabel)}</text><text class="plot-axis-label" x="${left + width / 2}" y="184" text-anchor="middle">${escapeHtml(xLabel)}</text>${paths}<text class="plot-tick" x="${left}" y="${top + height + 14}" text-anchor="middle">${xMin.toPrecision(3)}</text><text class="plot-tick" x="${left + width}" y="${top + height + 14}" text-anchor="middle">${xMax.toPrecision(3)}</text></svg><div class="plot-legend">${legend}</div>`;
   target.setAttribute('aria-label', `${yLabel} plotted against ${xLabel}.`);
-}
+}
+
+const signalModelDemoDataset = [
+  { label: 'healthy', features: { current_rms: 10, current_crest: 1.4, voltage_rms: 230, voltage_sag: 0.02, vibration_rms: 0.5, temperature_mean: 45, temperature_spread: 2 } },
+  { label: 'healthy', features: { current_rms: 11, current_crest: 1.5, voltage_rms: 228, voltage_sag: 0.03, vibration_rms: 0.6, temperature_mean: 47, temperature_spread: 3 } },
+  { label: 'healthy', features: { current_rms: 9.5, current_crest: 1.35, voltage_rms: 231, voltage_sag: 0.01, vibration_rms: 0.45, temperature_mean: 44, temperature_spread: 2 } },
+  { label: 'faulted', features: { current_rms: 18, current_crest: 2.4, voltage_rms: 210, voltage_sag: 0.12, vibration_rms: 4.5, temperature_mean: 75, temperature_spread: 18 } },
+  { label: 'faulted', features: { current_rms: 20, current_crest: 2.6, voltage_rms: 205, voltage_sag: 0.15, vibration_rms: 5.2, temperature_mean: 80, temperature_spread: 22 } },
+  { label: 'faulted', features: { current_rms: 17, current_crest: 2.3, voltage_rms: 212, voltage_sag: 0.1, vibration_rms: 4.1, temperature_mean: 72, temperature_spread: 16 } }
+];
+
+const faultChallengeScenarios = [
+  {
+    id: 'fc-overload',
+    title: 'Motor trips on overload',
+    symptom: 'A conveyor motor draws sustained current above nameplate and the thermal overload trips after a few minutes.',
+    injected: 'Mechanical overload (belt jam / excess load)',
+    options: ['Increase the overload setting so it stops tripping', 'Investigate the driven load and current against nameplate before resetting', 'Replace the motor with a larger frame immediately'],
+    answer: 1,
+    rationale: 'Sustained over-current points to a driven-load or supply problem. Raising the trip defeats protection; the load must be investigated against nameplate first.'
+  },
+  {
+    id: 'fc-led-flicker',
+    title: 'LED string flickers and dims',
+    symptom: 'A lighting circuit flickers, some fittings are dim, and the effect worsens as more load is switched on.',
+    injected: 'Loose/poor neutral connection',
+    options: ['Swap all the LED fittings', 'Check the neutral and terminations for a loose or high-resistance joint', 'Ignore it because LEDs are low power'],
+    answer: 1,
+    rationale: 'A high-resistance neutral causes voltage imbalance and dimming that scales with load. Terminations must be checked and made safe before re-energising.'
+  },
+  {
+    id: 'fc-rcd-trip',
+    title: 'RCD trips intermittently',
+    symptom: 'A residual-current device trips at random times, more often when a particular appliance is used.',
+    injected: 'Earth leakage from a faulty appliance',
+    options: ['Replace the RCD with a higher rating', 'Isolate the suspect appliance and test for earth leakage', 'Tape over the tripped RCD to keep the circuit on'],
+    answer: 1,
+    rationale: 'Intermittent earth leakage usually follows a specific load. The appliance should be isolated and tested; bypassing or up-rating the RCD removes protection.'
+  },
+  {
+    id: 'fc-voltage-sag',
+    title: 'Voltage sags under load',
+    symptom: 'Terminal voltage drops well below nominal whenever a large load starts, then recovers when it stops.',
+    injected: 'High circuit impedance / undersized conductor',
+    options: ['Fit a bigger load to raise the voltage', 'Check conductor size, length, and connections for excessive voltage drop', 'Reduce the supply frequency'],
+    answer: 1,
+    rationale: 'Load-dependent sag indicates excessive series impedance. Conductor sizing, length, and joint resistance must be reviewed against the standard.'
+  },
+  {
+    id: 'fc-plc-input',
+    title: 'PLC input stays ON',
+    symptom: 'A digital input remains energised regardless of the field device, and the connected machine will not reset.',
+    injected: 'Shorted sensor / welded contact',
+    options: ['Force the input off in software permanently', 'Check the field device and wiring for a short or welded contact', 'Replace the PLC CPU'],
+    answer: 1,
+    rationale: 'A stuck input is almost always a field wiring or device fault. The field device and cabling must be inspected; forcing it in software hides the fault.'
+  }
+];
+const i18nMessages = {
+  en: {
+    'label.workspace': 'Workspace', 'label.tools': 'Engineering tools',
+    'top.training': 'Training operations', 'top.find': 'Find a tool',
+    'nav.dashboard': 'Dashboard', 'nav.calculators': 'Load & Cable Sizing',
+    'nav.load-schedule': 'Load Schedule', 'nav.motor-design': 'Motor Feeder Design',
+    'nav.protection-coordination': 'Protection Coordination', 'nav.compliance': 'Design & Compliance',
+    'nav.arc-flash': 'Arc Flash & Safety', 'nav.single-line': 'Single-Line Builder',
+    'nav.renewables': 'Renewables Lab', 'nav.energy-drives': 'Energy & Drives',
+    'nav.installation': 'Installation Planner', 'nav.components': 'Component Selector',
+    'nav.boq': 'BOQ Generator', 'nav.circuit-builder': 'Circuit Builder',
+    'nav.plc-lab': 'PLC Simulator', 'nav.motor-starter': 'Motor Starter Lab',
+    'nav.verification': 'Verification Practice', 'nav.troubleshooting': 'Troubleshooting',
+    'nav.station-diagnostics': 'Power Station Lab', 'nav.electronics-lab': 'Electronics Lab',
+    'nav.fault-diagnosis': 'Fault Diagnosis AI', 'nav.signal-model': 'Explainable Model',
+    'nav.fault-challenge': 'Fault Challenge', 'nav.lessons': 'Lessons',
+    'nav.learning-paths': 'Learning Paths', 'nav.review': 'Instructor Review',
+    'nav.profile': 'Profile', 'nav.library': 'Datasheet Library',
+    'nav.backup-supply': 'Transformer & UPS',
+    'sm.title': 'Explainable signal model',
+    'sm.intro': 'Train a transparent nearest-centroid classifier from your own labelled examples, then classify a new signal and see which engineered features drove the decision.',
+    'fc.title': 'Fault-injection challenge',
+    'fc.intro': 'Read each injected-fault scenario, choose the safest evidence-led response, then check your score, accuracy, and streak.',
+    'bs.intro': 'Size a distribution transformer with ambient, altitude, harmonic and growth factors, and a UPS with battery autonomy.',
+    'btn.demo': 'Demo dataset', 'btn.clear': 'Clear', 'btn.addExample': 'Add example', 'btn.train': 'Train model', 'btn.classify': 'Classify', 'btn.check': 'Check answers', 'btn.reset': 'Reset', 'btn.sizeTx': 'Size the transformer', 'btn.sizeUps': 'Size the UPS'.replace(/^/, '')
+  },
+  ha: {
+    'label.workspace': 'Wurin aiki', 'label.tools': "Kayan injiniya",
+    'top.training': 'Ayyukan horo', 'top.find': 'Nemo kayan',
+    'nav.dashboard': 'Dashboard', 'nav.calculators': 'Nauyin & girman waya',
+    'nav.load-schedule': 'Tsarin nauyi', 'nav.motor-design': 'Zanen ciyar da mota',
+    'nav.protection-coordination': 'Tsarin karewa', 'nav.compliance': "Zane & bin ka'idoji",
+    'nav.arc-flash': 'Wutar arc & tsaro', 'nav.single-line': 'Mai gina layi daya',
+    'nav.renewables': 'Dakin makamashi sabuntawa', 'nav.energy-drives': 'Makamashi & injina',
+    'nav.signal-model': 'Samfurin bayani', 'nav.fault-challenge': 'Kalubalen matsala',
+    'nav.lessons': 'Darussa', 'nav.learning-paths': 'Hanyoyin koyo',
+    'nav.components': 'Zaben kayan', 'nav.boq': 'Lissafin adadi',
+    'nav.circuit-builder': 'Mai gina zobe', 'nav.plc-lab': 'PLC Ladder Logic',
+    'nav.troubleshooting': 'Neman matsala', 'nav.station-diagnostics': 'Nazarin tasha',
+    'nav.electronics-lab': 'Dakin lantarki', 'nav.fault-diagnosis': 'Ganin matsala AI',
+    'nav.library': 'Labarin bayani', 'nav.review': 'Binciken malami', 'nav.profile': 'Bayanin offline',
+    'sm.title': 'Samfurin siginar bayani',
+    'sm.intro': 'Yi amfani da samfurin da ka ba da alama, sannan a rarraba sabuwar sigina tare da nuna wadannan halaye suka yi tasiri.',
+    'fc.title': 'Kalubalen saka matsala',
+    'fc.intro': 'Karanta kowane yanayin da aka saka, zabi mafi amincin amsa, sannan a duba maki daidaito da jerin.',
+    'nav.backup-supply': 'Transformer & UPS',
+    'nav.ai-lab': 'AI & ML Lab',
+    'bs.intro': 'Yi girman transformer da abubuwan da ke shafar sa, da kuma UPS da isasshen batir.',
+    'btn.demo': 'Shafin bayani', 'btn.clear': 'Share', 'btn.addExample': 'Kara misali', 'btn.train': 'Horar da samfuri', 'btn.classify': 'Rarraba', 'btn.check': 'Duba amsa', 'btn.reset': 'Sake', 'btn.sizeTx': 'Yi girman transformer', 'btn.sizeUps': 'Yi girman UPS'
+  },
+  yo: {
+    'label.workspace': 'Opo ise', 'label.tools': 'Ohun egun',
+    'top.training': 'Ise eko', 'top.find': 'Wa ohun',
+    'nav.dashboard': 'Dashboard', 'nav.calculators': 'Ife & iwon waya',
+    'nav.load-schedule': 'Ipin ife', 'nav.motor-design': 'Apa ifipani motor',
+    'nav.protection-coordination': 'Ilana ominira', 'nav.compliance': 'Apa & ibele',
+    'nav.arc-flash': 'Tanran arc & aabo', 'nav.single-line': 'Olupin ona okan',
+    'nav.renewables': 'Lab agbona tuntun', 'nav.energy-drives': 'Agbona & awon ofa',
+    'nav.signal-model': 'Aworan itupalotede', 'nav.fault-challenge': 'Ogun esubi',
+    'nav.lessons': 'Eko', 'nav.learning-paths': 'Ona eko',
+    'nav.components': 'Iyan aaye', 'nav.boq': 'Owo ohun',
+    'nav.circuit-builder': 'Olupin ehin', 'nav.plc-lab': 'PLC Ladder Logic',
+    'nav.troubleshooting': 'Wadi esubi', 'nav.station-diagnostics': 'Abo ile itura',
+    'nav.electronics-lab': 'Lab emi', 'nav.fault-diagnosis': 'Ojute esubi AI',
+    'nav.library': 'Ife kiko data', 'nav.review': 'Abo oluko', 'nav.profile': 'Ogo offline',
+    'nav.backup-supply': 'Transformer & UPS',
+    'sm.title': 'Aworan itan asiwere',
+    'sm.intro': 'Ko ere itupalotede lati awon apeere re, lehinna se asiwere aaye tuntun ati rii awon eya ti o se pinnu.',
+    'fc.title': 'Ogun fifun esubi',
+    'fc.intro': 'Ka ka si akono esubi kokan, yan aaboju ti o ni aabo julo, lehinna sayewo akongi, ominira, ati asan.',
+    'bs.intro': 'Tun transformer nipin eko agbegbe ati UPS pelu agbara batiri to to.',
+    'btn.demo': 'Apeere data', 'btn.clear': 'Pa', 'btn.addExample': 'Fi apeere', 'btn.train': 'Ko ere', 'btn.classify': 'Se asiwere', 'btn.check': 'Sayewo esi', 'btn.reset': 'Tun', 'btn.sizeTx': 'Tun transformer', 'btn.sizeUps': 'Tun UPS'
+  },
+  ig: {
+    'label.workspace': 'Ebe oru', 'label.tools': 'Ngwa injinia',
+    'top.training': 'Oru imuta', 'top.find': 'Chota ngwa',
+    'nav.dashboard': 'Dashboard', 'nav.calculators': 'Ibu & nhazi waya',
+    'nav.load-schedule': 'Ndepụta ibu', 'nav.motor-design': 'Nhazi mee motor',
+    'nav.protection-coordination': 'Nhazi nchedo', 'nav.compliance': 'Nhazi & itinye iwu',
+    'nav.arc-flash': 'Oku arc & nchebe', 'nav.single-line': 'Onye nru otu ahi ri',
+    'nav.renewables': 'Nlo ru mmụọ ike ohu ru', 'nav.energy-drives': 'Ike & mee',
+    'nav.signal-model': 'Mkpisi anya nko wa', 'nav.fault-challenge': 'Ihe ima aka nsogbu',
+    'nav.lessons': 'Ihe imuta', 'nav.learning-paths': 'Uzo imuta',
+    'nav.components': 'Nho ru ngwa', 'nav.boq': 'Akwukwo ugwo',
+    'nav.circuit-builder': 'Onye nru circuit', 'nav.plc-lab': 'PLC Ladder Logic',
+    'nav.troubleshooting': 'Ido nsogbu', 'nav.station-diagnostics': 'Ncho pu station',
+    'nav.electronics-lab': 'Nlo ru elektroniks', 'nav.fault-diagnosis': 'Imata nsogbu AI',
+    'nav.library': 'Akwukwo data', 'nav.review': 'Nlele onye nkuzi', 'nav.profile': 'Profai lu offline',
+    'nav.backup-supply': 'Transformer & UPS',
+    'sm.title': 'Mkpisi iko akara nko wa',
+    'sm.intro': 'Zuo ihe nlo ru site na ihe atu gi, mgbe ahu kewaa akara ohu ru ma hu ka njirimara si emeta mkpebi.',
+    'fc.title': 'Ihe ima aka itinye nsogbu',
+    'fc.intro': 'Guo o bula oru nsogbu, ho ro nzaghachi kachasị nchebe, mgbe ahu lelee akara, ziri ezi, na usoro.',
+    'bs.intro': 'Tun transformer na ibu nkesa na UPS na ndu batri.',
+    'btn.demo': 'Ihe atu data', 'btn.clear': 'Hichapu', 'btn.addExample': 'Tinye ihe atu', 'btn.train': 'Zuo ihe nlo ru', 'btn.classify': 'Kewaa', 'btn.check': 'Lelee nzaghachi', 'btn.reset': 'Teta', 'btn.sizeTx': 'Tun transformer', 'btn.sizeUps': 'Tun UPS'
+  }
+};
+
+let currentLang = 'en';
+function t(key) {
+  const pack = i18nMessages[currentLang] || i18nMessages.en;
+  return (pack && pack[key]) || i18nMessages.en[key] || key;
+}
+function applyLanguage(lang) {
+  currentLang = i18nMessages[lang] ? lang : 'en';
+  try { localStorage.setItem('dangote-academy-lang', currentLang); } catch {}
+  document.documentElement.lang = currentLang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('.nav-item').forEach(el => {
+    const span = el.querySelector('span');
+    if (span) span.textContent = t('nav.' + el.dataset.module);
+  });
+  const active = document.querySelector('.nav-item.active');
+  const title = $('#module-title');
+  if (title && active) title.textContent = t('nav.' + active.dataset.module);
+  document.querySelectorAll('.module[id^="module-"]').forEach(section => {
+    const moduleId = section.id.replace(/^module-/, '');
+    const heading = section.querySelector('.section-heading h2, .section-heading > div > h2');
+    if (heading && i18nMessages.en['nav.' + moduleId]) heading.textContent = t('nav.' + moduleId);
+  });
+  const sel = $('#lang-select');
+  if (sel) sel.value = currentLang;
+}

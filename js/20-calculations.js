@@ -892,3 +892,556 @@ async function exportInspectionSchedulePdf() {
   doc.save('Inspection_Test_Schedule.pdf');
   showToast('Inspection & test PDF exported.');
 }
+
+function setLearningResult(id, heading, message) {
+  const el = $('#' + id);
+  if (el) el.innerHTML = `<p class="eyebrow">Result</p><h3>${escapeHtml(heading)}</h3><p>${escapeHtml(message)}</p>`;
+}
+
+function handleThdSubmit(event) {
+  event?.preventDefault?.();
+  const harmonics = $('#thd-harmonics').value.split(',').map(value => value.trim()).filter(Boolean);
+  const result = DangoteAcademyCore.calculateHarmonicDistortion({ fundamental: $('#thd-fundamental').value, harmonics });
+  setLearningResult('thd-result', !result.valid ? 'Review inputs' : (result.withinLimit ? 'Within limit' : 'Exceeds limit'), result.message);
+}
+
+function handleVfdSubmit(event) {
+  event?.preventDefault?.();
+  const result = DangoteAcademyCore.calculateVfdSavings({
+    motorKw: $('#vfd-kw').value, hoursPerYear: $('#vfd-hours').value,
+    loadFraction: $('#vfd-load').value, tariff: $('#vfd-tariff').value
+  });
+  setLearningResult('vfd-result', result.valid ? 'Potential savings' : 'Review inputs', result.message);
+}
+
+function handlePvSubmit(event) {
+  event?.preventDefault?.();
+  const result = DangoteAcademyCore.calculatePvArray({
+    panelW: $('#pv-watts').value, panelCount: $('#pv-count').value,
+    peakSunHours: $('#pv-sun').value, dailyLoadKwh: $('#pv-load').value,
+    batteryKwh: $('#pv-battery').value, autonomyDays: $('#pv-autonomy').value
+  });
+  setLearningResult('pv-result', result.valid ? 'System estimate' : 'Review inputs', result.message);
+}
+
+function handleEvSubmit(event) {
+  event?.preventDefault?.();
+  const result = DangoteAcademyCore.calculateEvCharging({
+    chargerKw: $('#ev-kw').value, count: $('#ev-count').value,
+    diversity: $('#ev-diversity').value, supplyKva: $('#ev-supply').value
+  });
+  setLearningResult('ev-result', !result.valid ? 'Review inputs' : (result.withinSupply ? 'Within supply' : 'Exceeds supply'), result.message);
+}
+
+function handleGensetSubmit(event) {
+  event?.preventDefault?.();
+  const result = DangoteAcademyCore.calculateGenset({
+    loadKva: $('#genset-load').value,
+    largestMotorStartKva: $('#genset-motor').value, margin: $('#genset-margin').value
+  });
+  setLearningResult('genset-result', result.valid ? 'Recommended rating' : 'Review inputs', result.message);
+}
+
+function handleArcFlashSubmit(event) {
+  event?.preventDefault?.();
+  const result = DangoteAcademyCore.assessArcFlashRisk({
+    voltage: $('#af-voltage').value,
+    availableFaultCurrent: $('#af-fault').value
+  });
+  const heading = !result.valid ? 'Review inputs'
+    : result.arcFlashHazard ? 'Arc-flash hazard — study required'
+    : result.shockHazard ? 'Shock hazard present'
+    : 'Lower shock risk — still assess';
+  const el = $('#arcflash-result');
+  if (el) el.innerHTML = `<p class="eyebrow">Result</p><h3>${escapeHtml(heading)}</h3><p>${escapeHtml(result.message)}</p>`;
+}
+
+function speakLesson(id) {
+  const lesson = guidedLessons.find(item => item.id === id);
+  if (!lesson || !('speechSynthesis' in window)) {
+    showToast('Read-aloud is not supported in this browser.');
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(`${lesson.title}. ${lesson.objective} Hint: ${lesson.hint}`);
+  window.speechSynthesis.speak(utterance);
+}
+
+let signalModelExamples = [];
+let trainedSignalModel = null;
+let faultChallengeResponses = {};
+let faultChallengeResult = null;
+
+function readSignalTextareas(prefix) {
+  return {
+    current: $(`#${prefix}-current`).value,
+    voltage: $(`#${prefix}-voltage`).value,
+    vibration: $(`#${prefix}-vibration`).value,
+    temperature: $(`#${prefix}-temperature`).value
+  };
+}
+
+function renderSignalModel() {
+  const list = $('#signal-model-examples');
+  if (list) {
+    list.innerHTML = signalModelExamples.length
+      ? signalModelExamples.map((example, index) =>
+        `<li><span><strong>${escapeHtml(example.label)}</strong> · I ${example.features.current_rms} A · V ${example.features.voltage_rms} V · vib ${example.features.vibration_rms} · T ${example.features.temperature_mean} °C</span><button class="text-button" type="button" data-sm-remove="${index}"><i class="fa-solid fa-xmark"></i> Remove</button></li>`
+      ).join('')
+      : '<li class="muted">No labelled examples yet. Add your own or load the demo dataset.</li>';
+  }
+  const status = $('#signal-model-status');
+  if (status) {
+    status.textContent = trainedSignalModel
+      ? `Model trained on ${signalModelExamples.length} examples · classes: ${trainedSignalModel.classes.join(', ')}`
+      : 'Model not trained yet.';
+    status.className = trainedSignalModel ? 'status-online' : 'status-offline';
+  }
+  renderSignalModelResult();
+}
+
+function renderSignalModelResult(result) {
+  const box = $('#sm-result');
+  if (!box) return;
+  if (!result) {
+    box.innerHTML = '<p class="eyebrow">Result</p><p>Add labelled examples, train the model, then classify a new signal.</p>';
+    return;
+  }
+  if (!result.valid) {
+    box.innerHTML = `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(result.message)}</p>`;
+    return;
+  }
+  const bars = Object.entries(result.probabilities).map(([label, value]) =>
+    `<li><span>${escapeHtml(label.replace(/_/g, ' '))}</span><span class="prob-bar"><i style="width:${(value * 100).toFixed(1)}%"></i></span><span>${(value * 100).toFixed(1)}%</span></li>`
+  ).join('');
+  const drivers = result.contributions.slice(0, 4).map(item =>
+    `<li>${escapeHtml(item.feature)}: ${item.value >= 0 ? '+' : ''}${(item.value * 100).toFixed(1)}</li>`
+  ).join('');
+  box.innerHTML = `<p class="eyebrow">Result</p><h3>${escapeHtml(result.predicted.replace(/_/g, ' '))} · ${(result.confidence * 100).toFixed(1)}% confidence</h3>`
+    + `<p class="eyebrow">Class probabilities</p><ul class="prob-list">${bars}</ul>`
+    + `<p class="eyebrow">Why (feature contributions vs. runner-up)</p><ul class="muted">${drivers}</ul>`
+    + '<p class="demo-note">Contributions show which engineered features pushed the decision; they are not a physical fault confirmation.</p>';
+}
+
+function addSignalModelExample(event) {
+  event?.preventDefault?.();
+  try {
+    const features = DangoteAcademyCore.engineerSignalFeatures(readSignalTextareas('sm')).features;
+    const label = ($('#sm-label').value || '').trim();
+    if (!label) throw new Error('Enter a class label for this example.');
+    signalModelExamples.push({ label, features });
+    trainedSignalModel = null;
+    renderSignalModel();
+    showToast('Example added. Train the model when you have at least two classes.');
+  } catch (err) {
+    showToast(err instanceof Error ? err.message : 'Could not read the example signals.');
+  }
+}
+
+function trainSignalModel() {
+  trainedSignalModel = DangoteAcademyCore.trainCentroidModel(signalModelExamples);
+  renderSignalModel();
+  showToast(trainedSignalModel.valid ? 'Model trained.' : trainedSignalModel.message);
+}
+
+function loadSignalModelDemo() {
+  signalModelExamples = signalModelDemoDataset.map(example => ({ label: example.label, features: { ...example.features } }));
+  trainedSignalModel = null;
+  renderSignalModel();
+  showToast('Synthetic teaching dataset loaded (6 examples, 2 classes).');
+}
+
+function clearSignalModel() {
+  signalModelExamples = [];
+  trainedSignalModel = null;
+  renderSignalModel();
+  showToast('Model workspace cleared.');
+}
+
+function removeSignalModelExample(event) {
+  const button = event.target.closest('[data-sm-remove]');
+  if (!button) return;
+  signalModelExamples.splice(Number(button.dataset.smRemove), 1);
+  trainedSignalModel = null;
+  renderSignalModel();
+}
+
+function classifySignal(event) {
+  event?.preventDefault?.();
+  try {
+    const features = DangoteAcademyCore.engineerSignalFeatures(readSignalTextareas('smc')).features;
+    renderSignalModelResult(DangoteAcademyCore.classifySignal(trainedSignalModel, features));
+  } catch (err) {
+    renderSignalModelResult({ valid: false, message: err instanceof Error ? err.message : 'Could not read the signal.' });
+  }
+}
+
+function renderFaultChallenge() {
+  const list = $('#fault-challenge-list');
+  if (list) {
+    list.innerHTML = faultChallengeScenarios.map(scenario => {
+      const chosen = faultChallengeResponses[scenario.id];
+      const graded = faultChallengeResult && faultChallengeResult.valid;
+      const options = scenario.options.map((option, answer) => {
+        const isChosen = chosen === answer;
+        const isCorrect = graded && answer === scenario.answer;
+        const classes = ['scenario-option'];
+        if (isCorrect) classes.push('correct');
+        else if (isChosen) classes.push('incorrect');
+        return `<button class="${classes.join(' ')}" type="button" data-fc="${scenario.id}" data-answer="${answer}" aria-pressed="${isChosen ? 'true' : 'false'}" ${graded ? 'disabled' : ''}>${escapeHtml(option)}</button>`;
+      }).join('');
+      const feedback = graded
+        ? `<p class="scenario-feedback">${chosen === scenario.answer ? 'Correct. ' : 'Review. '}${escapeHtml(scenario.rationale)}</p>`
+        : '';
+      return `<article class="scenario-card" role="listitem"><span class="tag">Injected: ${escapeHtml(scenario.injected)}</span><h3>${escapeHtml(scenario.title)}</h3><p>${escapeHtml(scenario.symptom)}</p><div class="scenario-options">${options}</div>${feedback}</article>`;
+    }).join('');
+  }
+  const score = $('#fc-score');
+  const accuracy = $('#fc-accuracy');
+  const streak = $('#fc-streak');
+  const best = $('#fc-best');
+  let bestScore = 0;
+  try { bestScore = Number(localStorage.getItem('dangote-academy-fault-challenge-best')) || 0; } catch {}
+  if (score) score.textContent = faultChallengeResult ? String(faultChallengeResult.score) : '—';
+  if (accuracy) accuracy.textContent = faultChallengeResult ? `${(faultChallengeResult.accuracy * 100).toFixed(0)}%` : '—';
+  if (streak) streak.textContent = faultChallengeResult ? String(faultChallengeResult.streak) : '—';
+  if (best) best.textContent = String(bestScore);
+}
+
+function answerFaultChallenge(event) {
+  const button = event.target.closest('[data-fc]');
+  if (!button || button.disabled || faultChallengeResult) return;
+  faultChallengeResponses[button.dataset.fc] = Number(button.dataset.answer);
+  renderFaultChallenge();
+}
+
+function checkFaultChallenge() {
+  const answered = faultChallengeScenarios.every(scenario => faultChallengeResponses[scenario.id] !== undefined);
+  if (!answered) {
+    showToast('Answer every scenario before checking.');
+    return;
+  }
+  faultChallengeResult = DangoteAcademyCore.evaluateChallenge(faultChallengeScenarios, faultChallengeResponses);
+  try {
+    const best = Number(localStorage.getItem('dangote-academy-fault-challenge-best')) || 0;
+    if (faultChallengeResult.score > best) localStorage.setItem('dangote-academy-fault-challenge-best', String(faultChallengeResult.score));
+  } catch {}
+  renderFaultChallenge();
+  showToast(`Score ${faultChallengeResult.score} · best streak ${faultChallengeResult.bestStreak}.`);
+}
+
+function resetFaultChallenge() {
+  faultChallengeResponses = {};
+  faultChallengeResult = null;
+  renderFaultChallenge();
+}
+
+function handleTransformerSubmit(event) {
+  event?.preventDefault?.();
+  const result = DangoteAcademyCore.calculateTransformerSizing({
+    loadKva: $('#tx-kva').value,
+    growth: Number($('#tx-growth').value) / 100,
+    ambientC: $('#tx-ambient').value,
+    altitudeM: $('#tx-altitude').value,
+    harmonicFactor: $('#tx-harmonic').value
+  });
+  const heading = result.valid ? 'Recommended rating' : 'Review inputs';
+  $('#transformer-result').innerHTML = `<p class="eyebrow">Result</p><h3>${heading}</h3><p>${escapeHtml(result.message)}</p>`;
+}
+
+function handleUpsSubmit(event) {
+  event?.preventDefault?.();
+  const result = DangoteAcademyCore.calculateUpsSizing({
+    loadW: $('#ups-watts').value,
+    pf: $('#ups-pf').value,
+    efficiency: $('#ups-eff').value,
+    autonomyMinutes: $('#ups-autonomy').value,
+    batteryVoltage: $('#ups-battery-v').value,
+    batteryAh: $('#ups-battery-ah').value,
+    depthOfDischarge: $('#ups-dod').value
+  });
+  const heading = result.valid ? 'Recommended rating' : 'Review inputs';
+  $('#ups-result').innerHTML = `<p class="eyebrow">Result</p><h3>${heading}</h3><p>${escapeHtml(result.message)}</p>`;
+}
+
+function parseNumberPairs(text) {
+  return String(text || '')
+    .split(/[\n;]+/)
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map(line => line.split(',').map(value => Number(value.trim())));
+}
+
+function parseNumberRows(text) {
+  return String(text || '')
+    .split(/[\n;]+/)
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map(line => line.split(',').map(value => Number(value.trim())));
+}
+
+function parseLabelledRows(text) {
+  const X = [];
+  const y = [];
+  String(text || '').split(/[\n;]+/).map(line => line.trim()).filter(Boolean).forEach(line => {
+    const [labelPart, featurePart] = line.split(':');
+    if (labelPart === undefined || featurePart === undefined) return;
+    X.push(featurePart.split(',').map(value => Number(value.trim())));
+    y.push(Number(labelPart.trim()));
+  });
+  return { X, y };
+}
+
+function handleForecastSubmit(event) {
+  event?.preventDefault?.();
+  const model = DangoteAcademyCore.fitLinearRegression(parseNumberPairs($('#ai-forecast-data').value));
+  const box = $('#ai-forecast-result');
+  if (!model.valid) {
+    box.innerHTML = `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(model.message)}</p>`;
+    return;
+  }
+  const prediction = DangoteAcademyCore.predictLinear(model, $('#ai-forecast-x').value);
+  if (model.valid) aiModels.forecast = model;
+  box.innerHTML = prediction.valid
+    ? `<p class="eyebrow">Result</p><h3>Forecast ${escapeHtml(String(prediction.y.toFixed(2)))}</h3><p>slope ${model.slope.toFixed(3)} · intercept ${model.intercept.toFixed(3)} · R² ${model.r2.toFixed(3)} · n ${model.n}</p>`
+    : `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(prediction.message)}</p>`;
+}
+
+function handleClassifierSubmit(event) {
+  event?.preventDefault?.();
+  const { X, y } = parseLabelledRows($('#ai-clf-data').value);
+  const query = parseNumberRows($('#ai-clf-query').value)[0] || [];
+  const type = $('#ai-clf-type')?.value === 'mlp' ? 'mlp' : 'softmax';
+  const hidden = Number($('#ai-clf-hidden')?.value) || 4;
+  const model = type === 'mlp'
+    ? DangoteAcademyCore.trainMlpClassifier(X, y, { hidden, epochs: 800, lr: 0.1 })
+    : DangoteAcademyCore.trainSoftmaxClassifier(X, y, { epochs: 400, lr: 0.1 });
+  const box = $('#ai-clf-result');
+  if (!model.valid) {
+    box.innerHTML = `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(model.message)}</p>`;
+    return;
+  }
+  aiModels.clf = model;
+  aiModels.clfType = type;
+  const prediction = type === 'mlp'
+    ? DangoteAcademyCore.predictMlp(model, query)
+    : DangoteAcademyCore.predictSoftmax(model, query);
+  if (!prediction.valid) {
+    box.innerHTML = `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(prediction.message)}</p>`;
+    return;
+  }
+  const probs = prediction.probabilities.map((p, c) => `class ${c}: ${(p * 100).toFixed(1)}%`).join(' · ');
+  const drivers = prediction.contributions.slice(0, 3).map(item => `f${item.feature + 1} ${item.value >= 0 ? '+' : ''}${item.value.toFixed(2)}`).join(', ');
+  box.innerHTML = `<p class="eyebrow">Result</p><h3>Predicted class ${prediction.predicted}</h3><p>${escapeHtml(probs)}</p><p class="muted">Top feature contributions: ${escapeHtml(drivers)}</p>`;
+}
+
+function handleAnomalySubmit(event) {
+  event?.preventDefault?.();
+  const model = DangoteAcademyCore.fitGaussianModel(parseNumberRows($('#ai-anom-train').value));
+  const box = $('#ai-anom-result');
+  if (!model.valid) {
+    box.innerHTML = `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(model.message)}</p>`;
+    return;
+  }
+  const query = parseNumberRows($('#ai-anom-query').value)[0] || [];
+  const result = DangoteAcademyCore.anomalyScore(model, query);
+  if (model.valid) aiModels.anom = model;
+  if (!result.valid) {
+    box.innerHTML = `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(result.message)}</p>`;
+    return;
+  }
+  const drivers = result.contributions.slice(0, 3).map(item => `f${item.feature + 1}: ${item.value.toFixed(2)}`).join(', ');
+  box.innerHTML = `<p class="eyebrow">Result</p><h3>${result.anomaly ? 'Anomaly likely' : 'Within normal range'} · score ${result.score.toFixed(2)} (threshold ${result.threshold})</h3><p class="muted">Top drivers: ${escapeHtml(drivers)}</p>`;
+}
+
+function loadAiDemoData() {
+  $('#ai-forecast-data').value = '1, 120\n2, 150\n3, 190';
+  $('#ai-forecast-x').value = '4';
+  $('#ai-clf-data').value = '0: 0, 0\n0: 0.1, 0.1\n0: 0.2, 0.1\n0: 0.1, 0.2\n1: 5, 5\n1: 5.1, 5.1\n1: 4.9, 5.2\n1: 5.2, 4.9';
+  $('#ai-clf-query').value = '0, 0';
+  $('#ai-anom-train').value = '0, 0\n0.1, 0.1\n0, 0.1\n0.1, 0';
+  $('#ai-anom-query').value = '0, 0';
+  $('#ai-series-data').value = '120\n150\n190\n210';
+  showToast('Synthetic demo data loaded into all three models.');
+}
+
+const AI_MODELS_KEY = 'dangote-academy-ai-models';
+let aiModels = { forecast: null, clf: null, mlp: null, anom: null, series: null, clfType: null };
+
+function aiSnapshots() {
+  try { return JSON.parse(localStorage.getItem(AI_MODELS_KEY)) || []; } catch { return []; }
+}
+
+function refreshAiSavedModels() {
+  const list = $('#ai-saved-models');
+  if (!list) return;
+  const snaps = aiSnapshots();
+  list.innerHTML = snaps.length
+    ? snaps.map((snap, index) => `<li><span>${escapeHtml(snap.label || 'Snapshot ' + (index + 1))}</span><span class="button-row"><button class="text-button" data-ai-load="${index}" type="button">Load</button><button class="text-button" data-ai-del="${index}" type="button">Delete</button></span></li>`).join('')
+    : '<li class="muted">No saved model snapshots yet.</li>';
+}
+
+function saveAiModels() {
+  const snaps = aiSnapshots();
+  snaps.unshift({ label: new Date().toISOString(), models: JSON.parse(JSON.stringify(aiModels)) });
+  try { localStorage.setItem(AI_MODELS_KEY, JSON.stringify(snaps.slice(0, 5))); } catch {}
+  refreshAiSavedModels();
+  showToast('Model snapshot saved on this device.');
+}
+
+function exportAiModels() {
+  downloadBlob(new Blob([JSON.stringify(aiModels, null, 2)], { type: 'application/json' }), 'ai-models.json');
+  showToast('Models exported as JSON.');
+}
+
+function importAiModels(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      aiModels = Object.assign({ forecast: null, clf: null, mlp: null, anom: null, series: null }, parsed);
+      showToast('Models imported.');
+    } catch {
+      showToast('That file is not valid model JSON.');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function loadAiModels(index) {
+  const snap = aiSnapshots()[index];
+  if (!snap) return;
+  aiModels = Object.assign({ forecast: null, clf: null, mlp: null, anom: null, series: null }, snap.models);
+  showToast('Model snapshot loaded.');
+}
+
+function deleteAiModels(index) {
+  const snaps = aiSnapshots();
+  snaps.splice(index, 1);
+  try { localStorage.setItem(AI_MODELS_KEY, JSON.stringify(snaps)); } catch {}
+  refreshAiSavedModels();
+}
+
+function handleAiSavedModelsClick(event) {
+  const load = event.target.closest('[data-ai-load]');
+  if (load) { loadAiModels(Number(load.dataset.aiLoad)); return; }
+  const del = event.target.closest('[data-ai-del]');
+  if (del) deleteAiModels(Number(del.dataset.aiDel));
+}
+
+function handleSeriesSubmit(event) {
+  event?.preventDefault?.();
+  const series = String($('#ai-series-data').value || '')
+    .split(/[\n;]+/)
+    .map(value => Number(value.trim()))
+    .filter(value => Number.isFinite(value));
+  const window = Number($('#ai-series-window').value);
+  const horizon = Number($('#ai-series-horizon').value);
+  const box = $('#ai-series-result');
+  const ma = DangoteAcademyCore.movingAverageForecast(series, window, horizon);
+  if (!ma.valid) {
+    box.innerHTML = `<p class="eyebrow">Result</p><h3>Review inputs</h3><p>${escapeHtml(ma.message)}</p>`;
+    return;
+  }
+  const holt = DangoteAcademyCore.holtLinearForecast(series, { horizon });
+  aiModels.series = { ma, holt };
+  const fmt = list => list.map(value => value.toFixed(1)).join(', ');
+  box.innerHTML = `<p class="eyebrow">Result</p><h3>Demand forecast</h3><p>Moving average (window ${ma.window}): ${escapeHtml(fmt(ma.forecasts))} · MAE ${ma.mae.toFixed(2)}</p><p>Holt linear: ${escapeHtml(fmt(holt.forecasts))} · trend ${holt.trend.toFixed(2)}</p>`;
+}
+
+function collectScheduleSeries() {
+  const series = [];
+  document.querySelectorAll('#schedule-body tr').forEach(row => {
+    row.querySelectorAll('td').forEach(cell => {
+      const input = cell.querySelector('input');
+      const raw = input ? input.value : cell.textContent;
+      const num = Number(String(raw).replace(/[^0-9.\-]/g, ''));
+      if (Number.isFinite(num) && num > 0) series.push(num);
+    });
+  });
+  return series;
+}
+
+function useScheduleData() {
+  const series = collectScheduleSeries();
+  if (!series.length) {
+    showToast('No numeric loads found in the load schedule.');
+    return;
+  }
+  $('#ai-series-data').value = series.join('\n');
+  showToast(`Loaded ${series.length} values from the load schedule.`);
+}
+
+let aiEvalReport = null;
+
+function trainClassifier(type, X, y, hidden) {
+  return type === 'mlp'
+    ? DangoteAcademyCore.trainMlpClassifier(X, y, { hidden, epochs: 800, lr: 0.1 })
+    : DangoteAcademyCore.trainSoftmaxClassifier(X, y, { epochs: 400, lr: 0.1 });
+}
+
+function predictClassifier(type, model, x) {
+  return type === 'mlp'
+    ? DangoteAcademyCore.predictMlp(model, x)
+    : DangoteAcademyCore.predictSoftmax(model, x);
+}
+
+function handleClfEvaluate(event) {
+  event?.preventDefault?.();
+  const { X, y } = parseLabelledRows($('#ai-clf-data').value);
+  const type = $('#ai-clf-type')?.value === 'mlp' ? 'mlp' : 'softmax';
+  const hidden = Number($('#ai-clf-hidden')?.value) || 4;
+  const box = $('#ai-eval-result');
+  const split = DangoteAcademyCore.trainTestSplit(X, y, 0.25, 42);
+  if (!split.valid) {
+    box.innerHTML = `<p class="eyebrow">Evaluation</p><h3>Review inputs</h3><p>${escapeHtml(split.message)}</p>`;
+    return;
+  }
+  const model = trainClassifier(type, split.trainX, split.trainY, hidden);
+  if (!model.valid) {
+    box.innerHTML = `<p class="eyebrow">Evaluation</p><h3>Review inputs</h3><p>${escapeHtml(model.message)}</p>`;
+    return;
+  }
+  const yPred = split.testX.map(row => {
+    const prediction = predictClassifier(type, model, row);
+    return prediction.valid ? prediction.predicted : -1;
+  });
+  const report = DangoteAcademyCore.classificationReport(split.testY, yPred, model.classes);
+  aiModels.clf = model;
+  aiModels.clfType = type;
+  aiEvalReport = { type, report, features: model.d, trainSize: split.trainX.length, testSize: split.testX.length };
+  const rows = report.perClass.map(item =>
+    `<tr><td>${item.class}</td><td>${(item.precision * 100).toFixed(0)}%</td><td>${(item.recall * 100).toFixed(0)}%</td><td>${(item.f1 * 100).toFixed(0)}%</td><td>${item.support}</td></tr>`
+  ).join('');
+  const matrix = report.confusion.map(row => `<tr>${row.map(value => `<td>${value}</td>`).join('')}</tr>`).join('');
+  box.innerHTML = `<p class="eyebrow">Evaluation</p><h3>Accuracy ${(report.accuracy * 100).toFixed(1)}% · macro F1 ${(report.macro.f1 * 100).toFixed(1)}%</h3>`
+    + `<p class="muted">Train ${split.trainX.length} · test ${split.testX.length}</p>`
+    + `<div class="table-scroll"><table><thead><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    + `<p class="eyebrow">Confusion matrix (rows = actual)</p><div class="table-scroll"><table><tbody>${matrix}</tbody></table></div>`;
+}
+
+function exportModelCard(event) {
+  event?.preventDefault?.();
+  if (!aiEvalReport) {
+    showToast('Run Evaluate first to produce a model card.');
+    return;
+  }
+  const card = {
+    generatedAt: new Date().toISOString(),
+    model: aiEvalReport.type,
+    features: aiEvalReport.features,
+    classes: aiEvalReport.report.classes,
+    trainSize: aiEvalReport.trainSize,
+    testSize: aiEvalReport.testSize,
+    accuracy: aiEvalReport.report.accuracy,
+    macro: aiEvalReport.report.macro,
+    perClass: aiEvalReport.report.perClass,
+    confusion: aiEvalReport.report.confusion,
+    note: 'Classroom model card. Metrics are on a single deterministic train/test split of user-supplied data; not a field validation.'
+  };
+  downloadBlob(new Blob([JSON.stringify(card, null, 2)], { type: 'application/json' }), 'model-card.json');
+  showToast('Model card exported.');
+}

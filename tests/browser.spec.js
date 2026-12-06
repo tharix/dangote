@@ -560,3 +560,166 @@ test('every module renders and switches without runtime errors', async ({ page }
 
   expect(errors).toEqual([]);
 });
+
+test('explainable model trains from the demo dataset and classifies a signal', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="signal-model"]').click();
+  await page.locator('#signal-model-demo').click();
+  await expect(page.locator('#signal-model-examples li')).toHaveCount(6);
+  await page.locator('#signal-model-train').click();
+  await expect(page.locator('#signal-model-status')).toContainText('Model trained on 6 examples');
+
+  const samples = (amplitude, offset, cycles) => {
+    const values = [];
+    for (let i = 0; i < 200; i++) values.push(offset + amplitude * Math.sin(2 * Math.PI * cycles * i / 200));
+    return values.join(', ');
+  };
+  await page.fill('#smc-current', samples(30, 0, 50));
+  await page.fill('#smc-voltage', samples(200, 0, 50));
+  await page.fill('#smc-vibration', samples(6, 0, 25));
+  await page.fill('#smc-temperature', samples(4, 78, 1));
+  await page.locator('#sm-classify-form button[type="submit"]').click();
+  await expect(page.locator('#sm-result')).toContainText('confidence');
+  await expect(page.locator('#sm-result')).toContainText('Class probabilities');
+  expect(errors).toEqual([]);
+});
+
+test('fault-injection challenge grades a perfect run', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="fault-challenge"]').click();
+  await expect(page.locator('#fault-challenge-list .scenario-card')).toHaveCount(5);
+  const cards = page.locator('#fault-challenge-list .scenario-card');
+  for (let i = 0; i < 5; i++) {
+    await cards.nth(i).locator('.scenario-option').nth(1).click();
+  }
+  await page.locator('#fc-check').click();
+  await expect(page.locator('#fc-score')).toHaveText('100');
+  await expect(page.locator('#fc-accuracy')).toHaveText('100%');
+  expect(errors).toEqual([]);
+});
+
+test('language selector translates navigation and persists the choice', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.selectOption('#lang-select', 'ha');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ha');
+  await expect(page.locator('.nav-item[data-module="signal-model"] span')).toHaveText('Samfurin bayani');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ha');
+  await page.selectOption('#lang-select', 'en');
+  await expect(page.locator('.nav-item[data-module="signal-model"] span')).toHaveText('Explainable Model');
+  expect(errors).toEqual([]);
+});
+
+test('design and compliance module sizes PFC, checks Zs and renders the I&T schedule', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="compliance"]').click();
+  await expect(page.locator('#it-schedule-body tr')).toHaveCount(10);
+  await page.locator('#pfc-form button[type="submit"]').click();
+  await expect(page.locator('#pfc-result')).toContainText('Capacitor sizing');
+  await page.locator('#zs-form button[type="submit"]').click();
+  await expect(page.locator('#zs-result')).toContainText('Within limit');
+  expect(errors).toEqual([]);
+});
+
+test('energy and drives module reports THD, VSD, PV, EV and genset results', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="energy-drives"]').click();
+  await page.fill('#thd-fundamental', '100');
+  await page.fill('#thd-harmonics', '10, 20, 30');
+  await page.locator('#thd-form button[type="submit"]').click();
+  await expect(page.locator('#thd-result')).toContainText('Exceeds limit');
+  await page.locator('#vfd-form button[type="submit"]').click();
+  await expect(page.locator('#vfd-result')).toContainText('Potential savings');
+  await page.locator('#pv-form button[type="submit"]').click();
+  await expect(page.locator('#pv-result')).toContainText('System estimate');
+  await page.locator('#ev-form button[type="submit"]').click();
+  await expect(page.locator('#ev-result')).toContainText('Within supply');
+  await page.locator('#genset-form button[type="submit"]').click();
+  await expect(page.locator('#genset-result')).toContainText('Recommended rating');
+  expect(errors).toEqual([]);
+});
+
+test('arc flash module flags hazards and requires a study, never an incident-energy number', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="arc-flash"]').click();
+  await page.locator('#arcflash-form button[type="submit"]').click();
+  await expect(page.locator('#arcflash-result')).toContainText('study required');
+  await page.fill('#af-voltage', '24');
+  await page.fill('#af-fault', '0');
+  await page.locator('#arcflash-form button[type="submit"]').click();
+  await expect(page.locator('#arcflash-result')).toContainText('Lower shock risk');
+  expect(errors).toEqual([]);
+});
+
+test('service worker precaches every js part and bumps the cache version', async ({ page }) => {
+  const response = await page.request.get('/sw.js');
+  expect(response.ok()).toBe(true);
+  const sw = await response.text();
+  expect(sw).toContain('de-academy-v2');
+  expect(sw).toContain('js/60-init.js');
+  expect(sw).toContain('js/20-calculations.js');
+});
+
+test('new module buttons are translated by the language selector', async ({ page }) => {
+  await page.goto('/');
+  await page.selectOption('#lang-select', 'ha');
+  await page.locator('.nav-item[data-module="backup-supply"]').click();
+  await expect(page.locator('#transformer-form button[type="submit"]')).toHaveText('Yi girman transformer');
+  await page.selectOption('#lang-select', 'en');
+  await expect(page.locator('#transformer-form button[type="submit"]')).toHaveText('Size the transformer');
+});
+
+test('advanced AI lab trains and runs forecast, softmax classifier and anomaly models', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="ai-lab"]').click();
+  await page.locator('#ai-load-demo').click();
+  await page.locator('#ai-forecast-form button[type="submit"]').click();
+  await expect(page.locator('#ai-forecast-result')).toContainText('Forecast');
+  await page.locator('#ai-clf-form button[type="submit"]').click();
+  await expect(page.locator('#ai-clf-result')).toContainText('Predicted class');
+  await page.locator('#ai-anom-form button[type="submit"]').click();
+  await expect(page.locator('#ai-anom-result')).toContainText('score');
+  expect(errors).toEqual([]);
+});
+
+test('AI lab forecasts a time series, trains an MLP and saves a model snapshot', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="ai-lab"]').click();
+  await page.locator('#ai-load-demo').click();
+  await page.locator('#ai-series-form button[type="submit"]').click();
+  await expect(page.locator('#ai-series-result')).toContainText('Demand forecast');
+  await page.selectOption('#ai-clf-type', 'mlp');
+  await page.locator('#ai-clf-form button[type="submit"]').click();
+  await expect(page.locator('#ai-clf-result')).toContainText('Predicted class');
+  await page.locator('#ai-save-models').click();
+  await expect(page.locator('#ai-saved-models li')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('AI lab evaluates a classifier and shows accuracy, per-class report and confusion matrix', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="ai-lab"]').click();
+  await page.locator('#ai-load-demo').click();
+  await page.locator('#ai-eval-run').click();
+  await expect(page.locator('#ai-eval-result')).toContainText('Accuracy');
+  await expect(page.locator('#ai-eval-result table')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});

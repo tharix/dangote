@@ -40,7 +40,7 @@ function renderLessons() {
   $('#lesson-results').innerHTML = guidedLessons.map(lesson => {
     const completed = Boolean(progress[lesson.id]);
     const recommended = lesson.id === nextLesson?.id;
-    return `<article class="lesson-card ${completed ? 'completed' : ''} ${recommended ? 'recommended' : ''}"><div><span class="eyebrow">${recommended ? 'Next up' : 'Exercise'}</span><h3>${escapeHtml(lesson.title)}</h3><p>${escapeHtml(lesson.objective)}</p><small><strong>Hint:</strong> ${escapeHtml(lesson.hint)}</small></div><button class="secondary-button lesson-check" data-lesson="${lesson.id}">${completed ? 'Completed' : 'Check exercise'}</button></article>`;
+    return `<article class="lesson-card ${completed ? 'completed' : ''} ${recommended ? 'recommended' : ''}"><div><span class="eyebrow">${recommended ? 'Next up' : 'Exercise'}</span><h3>${escapeHtml(lesson.title)}</h3><p>${escapeHtml(lesson.objective)}</p><small><strong>Hint:</strong> ${escapeHtml(lesson.hint)}</small></div><div class="button-row"><button class="secondary-button lesson-check" data-lesson="${lesson.id}">${completed ? 'Completed' : 'Check exercise'}</button><button class="text-button lesson-speak" data-speak="${lesson.id}" type="button"><i class="fa-solid fa-volume-high"></i> Read aloud</button></div></article>`;
   }).join('');
   $('#lesson-score').textContent = guidedLessons.filter(lesson => progress[lesson.id]).length;
   $('#lesson-total').textContent = guidedLessons.length;

@@ -5,7 +5,18 @@ const {
   calculateLedResistor, calculateTransistorBaseResistor,
   calculateVoltageDivider, calculateRcNetwork, validatePlcProgram, calculatePlcScan,
   calculatePowerFactorCorrection, calculateEarthFaultLoop,
-  toCsv, inspectionTestSchedule
+  toCsv, inspectionTestSchedule,
+  calculateHarmonicDistortion, calculateVfdSavings, calculatePvArray,
+  calculateEvCharging, calculateGenset,
+  scheduleReview, assessArcFlashRisk,
+  engineerSignalFeatures, trainCentroidModel, classifySignal, evaluateChallenge,
+  calculateTransformerSizing, calculateUpsSizing,
+  fitLinearRegression, predictLinear,
+  trainSoftmaxClassifier, predictSoftmax,
+  fitGaussianModel, anomalyScore,
+  movingAverageForecast, holtLinearForecast,
+  trainMlpClassifier, predictMlp,
+  seededShuffle, trainTestSplit, confusionMatrix, classificationReport
 } = require('../core.js');
 
 test('selects a derated cable for a single-phase load', () => {
@@ -386,4 +397,251 @@ test('provides a ten-step inspection and test schedule', () => {
   assert.equal(inspectionTestSchedule.length, 10);
   assert.equal(inspectionTestSchedule[0].step, 1);
   assert.ok(inspectionTestSchedule.every(item => item.test && item.acceptance));
+});
+
+test('computes total harmonic distortion and flags the guideline', () => {
+  const result = calculateHarmonicDistortion({ fundamental: 100, harmonics: [10, 20, 30] });
+  assert.equal(result.valid, true);
+  assert.equal(result.thdPercent, 37.42);
+  assert.equal(result.withinLimit, false);
+  const clean = calculateHarmonicDistortion({ fundamental: 100, harmonics: [1, 1] });
+  assert.equal(clean.withinLimit, true);
+  assert.equal(calculateHarmonicDistortion({ fundamental: 0, harmonics: [1] }).valid, false);
+});
+
+test('estimates VSD energy savings against throttling', () => {
+  const result = calculateVfdSavings({ motorKw: 10, hoursPerYear: 4000, loadFraction: .5, tariff: 50 });
+  assert.equal(result.valid, true);
+  assert.equal(result.throttleKwh, 25000);
+  assert.equal(result.savedKwh, 19736.8);
+  assert.equal(calculateVfdSavings({ motorKw: 10, hoursPerYear: 4000, loadFraction: 0 }).valid, false);
+});
+
+test('sizes a PV array and checks battery autonomy', () => {
+  const result = calculatePvArray({ panelW: 400, panelCount: 10, peakSunHours: 5, systemLoss: .8, dailyLoadKwh: 20, autonomyDays: 1, depthOfDischarge: .5, batteryKwh: 50 });
+  assert.equal(result.valid, true);
+  assert.equal(result.arrayKwp, 4);
+  assert.equal(result.dailyKwh, 16);
+  assert.equal(result.requiredBatteryKwh, 40);
+  assert.equal(result.batteryAdequate, true);
+  assert.equal(result.generationAdequate, false);
+});
+
+test('calculates EV charging demand against supply', () => {
+  const result = calculateEvCharging({ chargerKw: 7, count: 4, diversity: .8, supplyKva: 40, pf: .95 });
+  assert.equal(result.valid, true);
+  assert.equal(result.demandKva, 23.58);
+  assert.equal(result.withinSupply, true);
+  const over = calculateEvCharging({ chargerKw: 22, count: 4, diversity: 1, supplyKva: 40 });
+  assert.equal(over.withinSupply, false);
+});
+
+test('recommends a standard genset rating with margin', () => {
+  const result = calculateGenset({ loadKva: 100, largestMotorStartKva: 50, margin: .25 });
+  assert.equal(result.valid, true);
+  assert.equal(result.requiredKva, 175);
+  assert.equal(result.recommendedKva, 200);
+});
+
+test('schedules spaced-repetition reviews (SM-2 lite)', () => {
+  const first = scheduleReview(null, 5, '2026-01-01T00:00:00Z');
+  assert.equal(first.valid, true);
+  assert.equal(first.repetitions, 1);
+  assert.equal(first.interval, 1);
+  assert.equal(first.ease, 2.6);
+  const second = scheduleReview(first, 4, '2026-01-02T00:00:00Z');
+  assert.equal(second.interval, 6);
+  assert.equal(second.repetitions, 2);
+  const lapse = scheduleReview(second, 2, '2026-01-08T00:00:00Z');
+  assert.equal(lapse.repetitions, 0);
+  assert.equal(lapse.interval, 1);
+  assert.equal(scheduleReview(null, 9).valid, false);
+});
+
+test('flags arc-flash and shock hazards without inventing an incident-energy number', () => {
+  const result = assessArcFlashRisk({ voltage: 400, availableFaultCurrent: 5000 });
+  assert.equal(result.valid, true);
+  assert.equal(result.arcFlashHazard, true);
+  assert.equal(result.studyRequired, true);
+  assert.ok(result.message.includes('study'));
+  const low = assessArcFlashRisk({ voltage: 24, availableFaultCurrent: 0 });
+  assert.equal(low.arcFlashHazard, false);
+  assert.equal(assessArcFlashRisk({ voltage: 0 }).valid, false);
+});
+
+test('engineers a fixed, explainable feature set from raw signals', () => {
+  const result = engineerSignalFeatures({
+    current: [3, 4], voltage: [230, 230], vibration: [0, 0], temperature: [40, 50]
+  });
+  assert.equal(result.valid, true);
+  assert.equal(result.features.current_rms, 3.535534);
+  assert.equal(result.features.current_crest, 1.131371);
+  assert.equal(result.features.voltage_sag, 0);
+  assert.equal(result.features.temperature_mean, 45);
+  assert.equal(result.features.temperature_spread, 10);
+  assert.throws(() => engineerSignalFeatures({ current: [], voltage: [230], vibration: [0], temperature: [40] }));
+});
+
+test('trains a transparent nearest-centroid model from labelled examples', () => {
+  const base = { current_crest: 1, voltage_sag: 0, vibration_rms: 0, temperature_spread: 0 };
+  const examples = [
+    { label: 'healthy', features: { ...base, current_rms: 1, voltage_rms: 230, temperature_mean: 40 } },
+    { label: 'healthy', features: { ...base, current_rms: 1.2, voltage_rms: 228, temperature_mean: 42 } },
+    { label: 'faulted', features: { ...base, current_rms: 10, current_crest: 2, voltage_rms: 224, voltage_sag: .1, vibration_rms: 5, temperature_mean: 70, temperature_spread: 20 } },
+    { label: 'faulted', features: { ...base, current_rms: 11, current_crest: 2.2, voltage_rms: 222, voltage_sag: .12, vibration_rms: 5.5, temperature_mean: 72, temperature_spread: 22 } }
+  ];
+  const model = trainCentroidModel(examples);
+  assert.equal(model.valid, true);
+  assert.deepEqual(model.classes, ['healthy', 'faulted']);
+  assert.equal(trainCentroidModel([examples[0]]).valid, false);
+  assert.equal(trainCentroidModel([examples[0], examples[1]]).valid, false);
+});
+
+test('classifies a signal and returns ranked feature contributions', () => {
+  const base = { current_crest: 1, voltage_sag: 0, vibration_rms: 0, temperature_spread: 0 };
+  const model = trainCentroidModel([
+    { label: 'healthy', features: { ...base, current_rms: 1, voltage_rms: 230, temperature_mean: 40 } },
+    { label: 'healthy', features: { ...base, current_rms: 1.2, voltage_rms: 228, temperature_mean: 42 } },
+    { label: 'faulted', features: { ...base, current_rms: 10, current_crest: 2, voltage_rms: 224, voltage_sag: .1, vibration_rms: 5, temperature_mean: 70, temperature_spread: 20 } },
+    { label: 'faulted', features: { ...base, current_rms: 11, current_crest: 2.2, voltage_rms: 222, voltage_sag: .12, vibration_rms: 5.5, temperature_mean: 72, temperature_spread: 22 } }
+  ]);
+  const healthy = classifySignal(model, { current_rms: 1.1, current_crest: 1, voltage_rms: 229, voltage_sag: 0, vibration_rms: 0, temperature_mean: 41, temperature_spread: 0 });
+  assert.equal(healthy.valid, true);
+  assert.equal(healthy.predicted, 'healthy');
+  assert.ok(healthy.confidence > 0.5);
+  assert.equal(healthy.contributions.length, 7);
+  const faulted = classifySignal(model, { current_rms: 10.5, current_crest: 2.1, voltage_rms: 224, voltage_sag: .11, vibration_rms: 5.2, temperature_mean: 71, temperature_spread: 21 });
+  assert.equal(faulted.predicted, 'faulted');
+  assert.equal(classifySignal({ valid: false }, {}).valid, false);
+});
+
+test('grades a fault-injection challenge run with streaks', () => {
+  const scenarios = [{ id: 's1', answer: 1 }, { id: 's2', answer: 0 }, { id: 's3', answer: 2 }];
+  const mixed = evaluateChallenge(scenarios, { s1: 1, s2: 1, s3: 2 });
+  assert.equal(mixed.correct, 2);
+  assert.equal(mixed.total, 3);
+  assert.equal(mixed.accuracy, 0.6667);
+  assert.equal(mixed.score, 66.7);
+  assert.equal(mixed.streak, 1);
+  assert.equal(mixed.bestStreak, 1);
+  const perfect = evaluateChallenge(scenarios, { s1: 1, s2: 0, s3: 2 });
+  assert.equal(perfect.bestStreak, 3);
+  assert.equal(perfect.score, 100);
+  assert.equal(evaluateChallenge([], {}).valid, false);
+});
+
+test('sizes a transformer with ambient, altitude, harmonic and growth factors', () => {
+  const base = calculateTransformerSizing({ loadKva: 100, ambientC: 30, altitudeM: 1000, harmonicFactor: 1, growth: .25 });
+  assert.equal(base.valid, true);
+  assert.equal(base.requiredKva, 125);
+  assert.equal(base.recommendedKva, 125);
+  const harmonic = calculateTransformerSizing({ loadKva: 100, harmonicFactor: 1.2, growth: .25 });
+  assert.equal(harmonic.requiredKva, 150);
+  assert.equal(harmonic.recommendedKva, 160);
+  const derated = calculateTransformerSizing({ loadKva: 100, ambientC: 40, growth: .25 });
+  assert.equal(derated.ambientFactor, 0.9);
+  assert.equal(derated.recommendedKva, 160);
+  assert.equal(calculateTransformerSizing({ loadKva: 0 }).valid, false);
+});
+
+test('sizes a UPS and battery bank for autonomy', () => {
+  const result = calculateUpsSizing({ loadW: 1000, pf: .9, efficiency: .9, autonomyMinutes: 10, batteryVoltage: 48, batteryAh: 100, depthOfDischarge: .8 });
+  assert.equal(result.valid, true);
+  assert.equal(result.loadVa, 1111.1);
+  assert.equal(result.recommendedUpsKva, 2);
+  assert.equal(result.requiredBatteryAh, 4.8);
+  assert.equal(result.strings, 1);
+  assert.equal(calculateUpsSizing({ loadW: 1000, pf: 0 }).valid, false);
+});
+
+test('fits a linear regression and forecasts with R²', () => {
+  const model = fitLinearRegression([[1, 2], [2, 4], [3, 6]]);
+  assert.equal(model.valid, true);
+  assert.equal(model.slope, 2);
+  assert.equal(model.intercept, 0);
+  assert.equal(model.r2, 1);
+  assert.equal(predictLinear(model, 4).y, 8);
+  assert.equal(fitLinearRegression([[1, 2]]).valid, false);
+  assert.equal(fitLinearRegression([[1, 1], [1, 2]]).valid, false);
+});
+
+test('trains a softmax classifier by gradient descent and explains predictions', () => {
+  const X = [[0, 0], [0.1, 0.1], [5, 5], [5.1, 5.1]];
+  const y = [0, 0, 1, 1];
+  const model = trainSoftmaxClassifier(X, y, { epochs: 500, lr: 0.1 });
+  assert.equal(model.valid, true);
+  assert.equal(model.classes, 2);
+  const low = predictSoftmax(model, [0, 0]);
+  assert.equal(low.predicted, 0);
+  const high = predictSoftmax(model, [5, 5]);
+  assert.equal(high.predicted, 1);
+  const sum = low.probabilities.reduce((total, p) => total + p, 0);
+  assert.ok(Math.abs(sum - 1) < 1e-6);
+  assert.equal(low.contributions.length, 2);
+  assert.equal(predictSoftmax(model, [1]).valid, false);
+  assert.equal(trainSoftmaxClassifier([[0, 0]], [0]).valid, false);
+});
+
+test('fits a Gaussian model and flags anomalies with feature drivers', () => {
+  const model = fitGaussianModel([[0, 0], [0.1, 0.1], [0, 0.1], [0.1, 0]]);
+  assert.equal(model.valid, true);
+  const normal = anomalyScore(model, [0, 0]);
+  assert.equal(normal.anomaly, false);
+  const outlier = anomalyScore(model, [100, 100]);
+  assert.equal(outlier.anomaly, true);
+  assert.ok(outlier.score > normal.score);
+  assert.equal(outlier.contributions.length, 2);
+  assert.equal(fitGaussianModel([[0, 0]]).valid, false);
+  assert.equal(anomalyScore(model, [1]).valid, false);
+});
+
+test('forecasts with a moving average and Holt linear trend', () => {
+  const ma = movingAverageForecast([1, 2, 3, 4], 2, 2);
+  assert.equal(ma.valid, true);
+  assert.deepEqual(ma.forecasts, [3.5, 3.75]);
+  assert.equal(ma.mae, 1.5);
+  assert.equal(movingAverageForecast([1], 2, 1).valid, false);
+  const holt = holtLinearForecast([1, 2, 3, 4], { alpha: .5, beta: .5, horizon: 1 });
+  assert.equal(holt.valid, true);
+  assert.equal(holt.level, 4);
+  assert.equal(holt.trend, 1);
+  assert.deepEqual(holt.forecasts, [5]);
+  assert.equal(holtLinearForecast([1], {}).valid, false);
+});
+
+test('trains a one-hidden-layer MLP by backprop and explains predictions', () => {
+  const X = [[0, 0], [0.1, 0.1], [5, 5], [5.1, 5.1]];
+  const y = [0, 0, 1, 1];
+  const model = trainMlpClassifier(X, y, { hidden: 4, epochs: 1000, lr: 0.1 });
+  assert.equal(model.valid, true);
+  assert.equal(model.classes, 2);
+  assert.equal(predictMlp(model, [0, 0]).predicted, 0);
+  assert.equal(predictMlp(model, [5, 5]).predicted, 1);
+  const prediction = predictMlp(model, [0, 0]);
+  assert.ok(Math.abs(prediction.probabilities.reduce((s, p) => s + p, 0) - 1) < 1e-6);
+  assert.equal(prediction.contributions.length, 2);
+  assert.equal(predictMlp(model, [1]).valid, false);
+});
+
+test('splits data deterministically into train and test sets', () => {
+  const X = [[0], [1], [2], [3], [4], [5], [6], [7]];
+  const y = [0, 0, 0, 0, 1, 1, 1, 1];
+  const a = trainTestSplit(X, y, 0.25, 42);
+  const b = trainTestSplit(X, y, 0.25, 42);
+  assert.equal(a.valid, true);
+  assert.equal(a.testCount, 2);
+  assert.deepEqual(a.testX, b.testX);
+  assert.equal(trainTestSplit([[0]], [0]).valid, false);
+});
+
+test('builds a confusion matrix and a classification report', () => {
+  const cm = confusionMatrix([0, 1, 1, 0], [0, 1, 0, 0], 2);
+  assert.deepEqual(cm.matrix, [[2, 0], [1, 1]]);
+  const report = classificationReport([0, 1, 1, 0], [0, 1, 1, 0], 2);
+  assert.equal(report.accuracy, 1);
+  assert.equal(report.macro.f1, 1);
+  assert.equal(report.perClass.length, 2);
+  const imperfect = classificationReport([0, 1, 1, 0], [0, 1, 0, 0], 2);
+  assert.ok(imperfect.accuracy < 1);
+  assert.equal(imperfect.confusion[1][0], 1);
 });
