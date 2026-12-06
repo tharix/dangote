@@ -16,6 +16,9 @@ Use this checklist before publishing a production change.
 - [ ] Confirm controlled editions/adoption and reviewer evidence for the newly supplied IEC 60364-6, surge-protection, and motor references; resolve the still-unspecified load-diversity basis and motor-feeder/protection basis against applicable Nigerian requirements.
 - [ ] Confirm no electrical sizing formula is described as standards-compliant without documented qualified review.
 - [ ] Check keyboard focus, reduced-motion behavior, and mobile layout.
+- [ ] Confirm the language selector (EN/HA/YO/IG) translates navigation and headings and persists across reloads.
+- [ ] Confirm the Explainable Model trains from user examples and shows per-feature contributions without implying a fault confirmation.
+- [ ] Confirm the Fault Challenge grades, streak and best score persist, and the Transformer/UPS and Arc Flash modules show the "study required / verify" caveats.
 - [ ] Confirm no credentials, generated files, or external runtime dependencies were added.
 
 ## Review and merge
