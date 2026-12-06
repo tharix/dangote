@@ -43,6 +43,7 @@ function renderLessons() {
     return `<article class="lesson-card ${completed ? 'completed' : ''} ${recommended ? 'recommended' : ''}"><div><span class="eyebrow">${recommended ? 'Next up' : 'Exercise'}</span><h3>${escapeHtml(lesson.title)}</h3><p>${escapeHtml(lesson.objective)}</p><small><strong>Hint:</strong> ${escapeHtml(lesson.hint)}</small></div><button class="secondary-button lesson-check" data-lesson="${lesson.id}">${completed ? 'Completed' : 'Check exercise'}</button></article>`;
   }).join('');
   $('#lesson-score').textContent = guidedLessons.filter(lesson => progress[lesson.id]).length;
+  $('#lesson-total').textContent = guidedLessons.length;
   renderPublishedAiContent();
   renderStudentProgressSummary();
 }

@@ -392,7 +392,11 @@ test('dashboard continues at the first unfinished lesson and points to review wh
   await page.evaluate(() => localStorage.setItem('dangote-academy-lessons', JSON.stringify({
     'safe-topology': { completedAt: new Date().toISOString() },
     'balanced-phases': { completedAt: new Date().toISOString() },
-    'fault-response': { completedAt: new Date().toISOString() }
+    'fault-response': { completedAt: new Date().toISOString() },
+    'short-circuit': { completedAt: new Date().toISOString() },
+    'open-circuit': { completedAt: new Date().toISOString() },
+    'reverse-polarity': { completedAt: new Date().toISOString() },
+    'led-series-resistor': { completedAt: new Date().toISOString() }
   })));
   await page.reload();
   await expect(continueButton).toHaveAttribute('data-go', 'review');
