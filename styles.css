@@ -1,17 +1,25 @@
 :root {
-  --ink: #132238;
-  --muted: #68778b;
-  --line: #dfe6ee;
+  --ink: #12283a;
+  --muted: #5a6b7d;
+  --line: #d7e0e8;
   --paper: #ffffff;
-  --canvas: #f4f7fa;
-  --navy: #102942;
-  --navy-soft: #183a59;
+  --canvas: #eef3f7;
+  --navy: #0f2a40;
+  --navy-soft: #16374f;
   --yellow: #f7c948;
-  --blue: #1677c8;
+  --blue: #176b8e;
+  --blue-strong: #0f5570;
+  --blue-soft: #e3f1f4;
+  --accent: #f7c948;
+  --accent-strong: #e0a92b;
   --green: #1f9d70;
+  --green-strong: #167f5a;
   --red: #d84f55;
   --violet: #7467d9;
-  --shadow: 0 14px 32px rgba(21, 43, 66, .08);
+  --shadow: 0 14px 32px rgba(16, 42, 63, .09);
+  --radius-pill: 999px;
+  --press-scale: .97;
+  --ease-out: cubic-bezier(.22, .61, .36, 1);
 }
 
 * { box-sizing: border-box; }
@@ -1050,14 +1058,19 @@ button:disabled { cursor: not-allowed; opacity: .68; }
 
 /* Dark theme */
 [data-theme="dark"] {
-  --ink: #e6edf5;
-  --muted: #9fb0c4;
-  --line: #2a3b52;
-  --paper: #13263d;
-  --canvas: #0b1f33;
-  --navy: #0a1826;
-  --navy-soft: #12293f;
-  --shadow: 0 14px 32px rgba(0, 0, 0, .35);
+  --ink: #e8eef5;
+  --muted: #a3b2c4;
+  --line: #2b3d54;
+  --paper: #12253c;
+  --canvas: #0a1c2e;
+  --navy: #081522;
+  --navy-soft: #11273c;
+  --blue: #3aa0c4;
+  --blue-strong: #2a90b5;
+  --blue-soft: #14304a;
+  --green: #34c08a;
+  --green-strong: #2aa877;
+  --shadow: 0 14px 32px rgba(0, 0, 0, .4);
 }
 [data-theme="dark"] .panel,
 [data-theme="dark"] .stat-card,
@@ -1096,21 +1109,11 @@ button:disabled { cursor: not-allowed; opacity: .68; }
    UI / UX polish — buttons, states & interaction feedback
    ============================================================ */
 
-/* Design tokens for interaction */
-:root {
-  --radius-pill: 999px;
-  --press-scale: .97;
-  --ease-out: cubic-bezier(.22, .61, .36, 1);
-  --focus-ring: 0 0 0 3px rgba(23, 107, 142, .22);
-  --btn-lift: 0 6px 16px rgba(23, 107, 142, .18);
-}
-
 /* Text selection + custom scrollbars */
 ::selection { color: #fff; background: rgba(23, 107, 142, .55); }
 * { scrollbar-width: thin; scrollbar-color: #b7c6d4 transparent; }
 *::-webkit-scrollbar { width: 11px; height: 11px; }
 *::-webkit-scrollbar-thumb { background: #c2cfdb; border: 3px solid transparent; border-radius: var(--radius-pill); background-clip: content-box; }
-*::-webkit-scrollbar-thumb:hover { background: #9fb2c4; background-clip: content-box; }
 [data-theme="dark"] *::-webkit-scrollbar-thumb { background: #33465e; background-clip: content-box; }
 
 /* Shared button motion */
@@ -1163,10 +1166,6 @@ button:disabled { cursor: not-allowed; opacity: .68; }
 
 /* Button rows: consistent rhythm and wrapping */
 .button-row { gap: 10px; flex-wrap: wrap; }
-.button-row > .primary-button, .button-row > .secondary-button, .button-row > .success-button { flex: 0 0 auto; }
-
-/* Full-width buttons keep their width under press */
-.full-width:active { transform: scale(.995); }
 
 /* Disabled buttons: no motion, clear state */
 .primary-button:disabled, .secondary-button:disabled, .success-button:disabled,
@@ -1211,29 +1210,6 @@ button:disabled { cursor: not-allowed; opacity: .68; }
    Colour system — one cohesive, accessible brand palette
    Brand: deep teal · Navy ink · Warm-yellow accent
    ============================================================ */
-:root {
-  --ink: #12283a;
-  --muted: #5a6b7d;
-  --line: #d7e0e8;
-  --paper: #ffffff;
-  --canvas: #eef3f7;
-  --navy: #0f2a40;
-  --navy-soft: #16374f;
-
-  /* Unified brand — the teal used across overrides is now the token */
-  --blue: #176b8e;
-  --blue-strong: #0f5570;
-  --blue-soft: #e3f1f4;
-  --accent: #f7c948;
-  --accent-strong: #e0a92b;
-
-  --green: #1f9d70;
-  --green-strong: #167f5a;
-  --red: #d84f55;
-  --violet: #7467d9;
-
-  --shadow: 0 14px 32px rgba(16, 42, 63, .09);
-}
 
 /* Surfaces follow tokens */
 body { color: var(--ink); background: var(--canvas); }
@@ -1268,23 +1244,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
 .nav-item:hover, .nav-item.active { background: rgba(255, 255, 255, .09); box-shadow: inset 3px 0 var(--accent); }
 .nav-item.active i { color: var(--accent); }
 
-/* Dark theme — cohesive navy-slate with a brighter teal for contrast */
-[data-theme="dark"] {
-  --ink: #e8eef5;
-  --muted: #a3b2c4;
-  --line: #2b3d54;
-  --paper: #12253c;
-  --canvas: #0a1c2e;
-  --navy: #081522;
-  --navy-soft: #11273c;
-  --blue: #3aa0c4;
-  --blue-strong: #2a90b5;
-  --blue-soft: #14304a;
-  --green: #34c08a;
-  --green-strong: #2aa877;
-  --accent: #f7c948;
-  --shadow: 0 14px 32px rgba(0, 0, 0, .4);
-}
+/* Dark theme surfaces */
 [data-theme="dark"] .topbar { background: rgba(10, 28, 46, .92); }
 [data-theme="dark"] .primary-button { color: #06202e; }
 [data-theme="dark"] .secondary-button:hover { color: var(--blue); background: var(--blue-soft); }

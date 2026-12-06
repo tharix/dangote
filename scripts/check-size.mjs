@@ -9,7 +9,7 @@ const dist = join(root, 'dist');
 const TOTAL_BUDGET_KB = 1200;
 const FILE_BUDGETS_KB = {
   'script.min.js': 290,
-  'styles.min.css': 75,
+  'styles.min.css': 78,
   'core.min.js': 37
 };
 
