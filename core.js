@@ -505,10 +505,88 @@
     };
   }
 
+  function calculatePowerFactorCorrection(input) {
+    const power = Number(input.power);
+    const existingPf = Number(input.existingPf);
+    const targetPf = Number(input.targetPf);
+    const phase = Number(input.phase) === 3 ? 3 : 1;
+    const voltage = Number(input.voltage) > 0 ? Number(input.voltage) : (phase === 3 ? 400 : 230);
+    const valid = Number.isFinite(power) && power > 0 &&
+      Number.isFinite(existingPf) && existingPf > 0 && existingPf <= 1 &&
+      Number.isFinite(targetPf) && targetPf > 0 && targetPf <= 1 && targetPf >= existingPf;
+    if (!valid) {
+      return { valid: false, requiredKvar: 0, capacitorCurrent: 0, phase, voltage,
+        message: 'Enter power > 0 and power factors in (0, 1] with target ≥ existing.' };
+    }
+    const phi1 = Math.acos(existingPf);
+    const phi2 = Math.acos(targetPf);
+    const requiredKvar = power * (Math.tan(phi1) - Math.tan(phi2));
+    const capacitorCurrent = (requiredKvar * 1000) / (phase === 3 ? Math.sqrt(3) * voltage : voltage);
+    return {
+      valid: true, phase, voltage,
+      existingPf: round(existingPf, 3), targetPf: round(targetPf, 3),
+      requiredKvar: round(requiredKvar, 3),
+      capacitorCurrent: round(capacitorCurrent, 3),
+      message: `Add about ${round(requiredKvar, 2)} kVAr (${round(capacitorCurrent, 2)} A) to reach pf ${round(targetPf, 2)}.`
+    };
+  }
+
+  function calculateEarthFaultLoop(input) {
+    const ze = Number(input.ze);
+    const r1 = Number(input.r1);
+    const r2 = Number(input.r2);
+    const breakerRating = Number(input.breakerRating);
+    const u0 = Number(input.u0) > 0 ? Number(input.u0) : 230;
+    const touchLimit = Number(input.touchVoltageLimit) > 0 ? Number(input.touchVoltageLimit) : 50;
+    const numeric = [ze, r1, r2, breakerRating].every(Number.isFinite);
+    const valid = numeric && ze >= 0 && r1 >= 0 && r2 >= 0 && breakerRating > 0;
+    if (!valid) {
+      return { valid: false, zs: 0, zsMax: 0, disconnectionCurrent: 0, touchVoltage: 0,
+        withinLimit: false, message: 'Enter Ze, R1, R2 ≥ 0 and a breaker rating > 0.' };
+    }
+    const zs = ze + r1 + r2;
+    const disconnectionCurrent = 5 * breakerRating;
+    const zsMax = u0 / disconnectionCurrent;
+    const withinLimit = zs <= zsMax;
+    const touchVoltage = round(u0 * (r2 / (r1 + r2 + ze || 1)), 2);
+    return {
+      valid: true,
+      zs: round(zs, 3), zsMax: round(zsMax, 3),
+      disconnectionCurrent: round(disconnectionCurrent, 2),
+      touchVoltage, touchLimit, withinLimit,
+      message: withinLimit
+        ? `Zs ${round(zs, 3)} Ω is within the ${round(zsMax, 3)} Ω limit for a ${breakerRating} A device.`
+        : `Zs ${round(zs, 3)} Ω exceeds the ${round(zsMax, 3)} Ω limit — reduce loop impedance or up-rate protection.`
+    };
+  }
+
+  function toCsv(rows) {
+    const escapeCell = value => {
+      const text = value === null || value === undefined ? '' : String(value);
+      return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    };
+    return rows.map(row => row.map(escapeCell).join(',')).join('\r\n');
+  }
+
+  const inspectionTestSchedule = [
+    { step: 1, test: 'Safe isolation & lockout/tagout', instrument: 'Approved voltage tester', acceptance: 'Proved dead on all conductors' },
+    { step: 2, test: 'Continuity of protective conductors', instrument: 'Low-reading ohmmeter', acceptance: 'R1 + R2 consistent with design' },
+    { step: 3, test: 'Continuity of ring final circuits', instrument: 'Low-reading ohmmeter', acceptance: 'r1 + r2 within expected range' },
+    { step: 4, test: 'Insulation resistance', instrument: '500 V DC insulation tester', acceptance: '≥ 1 MΩ (per IEC 60364-6)' },
+    { step: 5, test: 'Polarity', instrument: 'Tester / continuity', acceptance: 'Correct line & neutral at every point' },
+    { step: 6, test: 'Earth electrode / Ze', instrument: 'Earth loop tester', acceptance: 'Ze consistent with utility value' },
+    { step: 7, test: 'Earth fault loop impedance Zs', instrument: 'Loop impedance tester', acceptance: 'Zs ≤ table limit for the device' },
+    { step: 8, test: 'Prospective fault current', instrument: 'PFC tester', acceptance: 'Within switchgear rating' },
+    { step: 9, test: 'RCD operation & trip time', instrument: 'RCD tester', acceptance: 'Trips within required time at rated ΔI' },
+    { step: 10, test: 'Functional test', instrument: 'Visual / operation', acceptance: 'All accessories operate correctly' }
+  ];
+
   return {
     calculateLoadSizing, calculateScheduleSizing, calculateMotorDesign,
     calculateLedResistor, calculateTransistorBaseResistor,
     calculateVoltageDivider, calculateRcNetwork,
-    validatePlcProgram, calculatePlcScan
+    validatePlcProgram, calculatePlcScan,
+    calculatePowerFactorCorrection, calculateEarthFaultLoop,
+    toCsv, inspectionTestSchedule
   };
 }));

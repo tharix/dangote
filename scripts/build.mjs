@@ -30,6 +30,8 @@ await Promise.all([
 await Promise.all([
   copyFile(join(root, 'supabase-config.js'), join(outdir, 'supabase-config.js')),
   copyFile(join(root, '.nojekyll'), join(outdir, '.nojekyll')),
+  copyFile(join(root, 'manifest.json'), join(outdir, 'manifest.json')),
+  copyFile(join(root, 'sw.js'), join(outdir, 'sw.js')),
   cp(join(root, 'assets'), join(outdir, 'assets'), { recursive: true })
 ]);
 

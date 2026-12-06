@@ -1047,3 +1047,25 @@ button:disabled { cursor: not-allowed; opacity: .68; }
     transition-duration: .01ms !important;
   }
 }
+
+/* Dark theme */
+[data-theme="dark"] {
+  --ink: #e6edf5;
+  --muted: #9fb0c4;
+  --line: #2a3b52;
+  --paper: #13263d;
+  --canvas: #0b1f33;
+  --navy: #0a1826;
+  --navy-soft: #12293f;
+  --shadow: 0 14px 32px rgba(0, 0, 0, .35);
+}
+[data-theme="dark"] .panel,
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .lesson-card,
+[data-theme="dark"] .learning-result { background: var(--paper); color: var(--ink); }
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea { background: #0f2236; color: var(--ink); border-color: var(--line); }
+[data-theme="dark"] .table-scroll table { color: var(--ink); }
+[data-theme="dark"] .table-scroll th,
+[data-theme="dark"] .table-scroll td { border-color: var(--line); }

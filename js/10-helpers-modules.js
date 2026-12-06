@@ -920,4 +920,14 @@ function renderDashboard() {
   activity.innerHTML = events.length
     ? events.slice(0, 5).map(event => `<div class="activity"><span class="activity-icon ${event.color}"><i class="fa-solid ${event.icon}"></i></span><div><strong>${escapeHtml(event.title)}</strong><small>${escapeHtml(event.detail)} · ${escapeHtml(new Date(event.at).toLocaleString())}</small></div>${event.projectName ? `<button class="dashboard-open-project" type="button" data-project-name="${escapeHtml(event.projectName)}" aria-label="Open saved project ${escapeHtml(event.projectName)}">Open</button>` : ''}</div>`).join('')
     : '<p class="dashboard-empty">Your saved projects, completed lessons, and solved scenarios will appear here.</p>';
-}
+}
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
