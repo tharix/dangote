@@ -220,7 +220,7 @@ The Installation Planner stores a building installation and commissioning record
 
 ## Team workflow
 
-Use short branches and pull requests. Keep calculation logic in `core.js`, UI wiring in `script.js`, and update tests when engineering rules change. The repository assigns default review ownership through [CODEOWNERS](./.github/CODEOWNERS) and checks GitHub Actions updates with Dependabot. See [CONTRIBUTING.md](./CONTRIBUTING.md).
+Use short branches and pull requests. Keep calculation logic in `core.js`, UI wiring in the ordered `js/` parts (loaded in sequence and sharing global scope), and update tests when engineering rules change. The repository assigns default review ownership through [CODEOWNERS](./.github/CODEOWNERS) and checks GitHub Actions updates with Dependabot. See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 Security concerns should follow the process in [SECURITY.md](./SECURITY.md).
 

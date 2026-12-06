@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { readFile, writeFile, mkdir, cp, copyFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, cp, copyFile, readdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,8 +16,13 @@ const common = {
   logLevel: 'info'
 };
 
+// Concatenate the ordered js/ parts (shared global scope) and minify as one file.
+const jsDir = join(root, 'js');
+const partFiles = (await readdir(jsDir)).filter(f => f.endsWith('.js')).sort();
+const combined = (await Promise.all(partFiles.map(f => readFile(join(jsDir, f), 'utf8')))).join('\n');
+
 await Promise.all([
-  build({ ...common, entryPoints: [join(root, 'script.js')], outfile: join(outdir, 'script.min.js') }),
+  build({ ...common, stdin: { contents: combined, loader: 'js', resolveDir: jsDir }, outfile: join(outdir, 'script.min.js') }),
   build({ ...common, entryPoints: [join(root, 'core.js')], outfile: join(outdir, 'core.min.js') }),
   build({ ...common, entryPoints: [join(root, 'styles.css')], outfile: join(outdir, 'styles.min.css') })
 ]);
@@ -30,9 +35,10 @@ await Promise.all([
 
 const html = await readFile(join(root, 'index.html'), 'utf8');
 const rewritten = html
+  .replace(/^[ \t]*<script src="js\/[^"]+" defer><\/script>[ \t]*\r?\n/gm, '')
+  .replace('  <script src="core.js?v=', '  <script src="core.min.js?v=')
   .replace('styles.css?v=', 'styles.min.css?v=')
-  .replace('core.js?v=', 'core.min.js?v=')
-  .replace('script.js?v=', 'script.min.js?v=');
+  .replace('</head>', '  <script src="script.min.js?v=20261206-split1" defer></script>\n</head>');
 
 await writeFile(join(outdir, 'index.html'), rewritten);
-console.log('Built dist/ (minified js/css + deploy-ready index.html)');
+console.log(`Built dist/ from ${partFiles.length} js parts (minified + deploy-ready index.html)`);
