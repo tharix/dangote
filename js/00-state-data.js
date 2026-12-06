@@ -574,16 +574,21 @@ function showToast(message) {
   showToast.timer = setTimeout(() => toast.classList.remove('show'), 2800);
 }
 
+let switchModuleNavItems = null;
+let switchModulePanels = null;
+
 function switchModule(moduleId) {
   if (moduleId !== 'plc-lab') stopPlcScans();
   ensureModuleRendered(moduleId);
-  $$('.nav-item').forEach(item => {
+  switchModuleNavItems ||= $$('.nav-item');
+  switchModulePanels ||= $$('.module');
+  switchModuleNavItems.forEach(item => {
     const active = item.dataset.module === moduleId;
     item.classList.toggle('active', active);
     if (active) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
   });
-  $$('.module').forEach(module => module.classList.toggle('active', module.id === `module-${moduleId}`));
+  switchModulePanels.forEach(module => module.classList.toggle('active', module.id === `module-${moduleId}`));
   $('#module-title').textContent = moduleTitles[moduleId] || moduleTitles.dashboard;
   $('#sidebar').classList.remove('open');
   $('#menu-toggle').setAttribute('aria-expanded', 'false');
