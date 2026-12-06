@@ -831,4 +831,64 @@ function calculateLoad(event) {
   } else {
     showToast('No coordinated cable and breaker combination is available. Review the load and installation.');
   }
-}
+}
+function renderComplianceSchedule() {
+  const body = $('#it-schedule-body');
+  if (!body) return;
+  body.innerHTML = DangoteAcademyCore.inspectionTestSchedule.map(item =>
+    `<tr><td>${item.step}</td><td>${escapeHtml(item.test)}</td><td>${escapeHtml(item.instrument)}</td><td>${escapeHtml(item.acceptance)}</td></tr>`
+  ).join('');
+}
+
+function handlePfcSubmit(event) {
+  event?.preventDefault?.();
+  const result = DangoteAcademyCore.calculatePowerFactorCorrection({
+    power: $('#pfc-power').value,
+    existingPf: $('#pfc-existing').value,
+    targetPf: $('#pfc-target').value,
+    phase: $('#pfc-phase').value
+  });
+  $('#pfc-result').innerHTML = `<p class="eyebrow">Result</p><h3>${result.valid ? 'Capacitor sizing' : 'Review inputs'}</h3><p>${escapeHtml(result.message)}</p>`;
+}
+
+function handleZsSubmit(event) {
+  event?.preventDefault?.();
+  const result = DangoteAcademyCore.calculateEarthFaultLoop({
+    ze: $('#zs-ze').value,
+    r1: $('#zs-r1').value,
+    r2: $('#zs-r2').value,
+    breakerRating: $('#zs-breaker').value
+  });
+  const heading = !result.valid ? 'Review inputs' : (result.withinLimit ? 'Within limit' : 'Exceeds limit');
+  $('#zs-result').innerHTML = `<p class="eyebrow">Result</p><h3>${heading}</h3><p>${escapeHtml(result.message)}</p>`;
+}
+
+function exportInspectionScheduleCsv() {
+  const rows = [['#', 'Test', 'Instrument', 'Acceptance'],
+    ...DangoteAcademyCore.inspectionTestSchedule.map(item => [item.step, item.test, item.instrument, item.acceptance])];
+  downloadBlob(new Blob([DangoteAcademyCore.toCsv(rows)], { type: 'text/csv;charset=utf-8' }), 'Inspection_Test_Schedule.csv');
+  showToast('Inspection & test schedule exported.');
+}
+
+async function exportInspectionSchedulePdf() {
+  try {
+    await loadJsPdf();
+  } catch {
+    showToast('PDF export is unavailable because the bundled PDF libraries did not load.');
+    return;
+  }
+  if (!window.jspdf?.jsPDF || typeof window.jspdf.jsPDF.API?.autoTable !== 'function') {
+    showToast('PDF export is unavailable because the bundled PDF libraries did not load.');
+    return;
+  }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.text('Inspection & Test Schedule (IEC 60364-6) - illustrative', 14, 16);
+  doc.autoTable({
+    startY: 22,
+    head: [['#', 'Test', 'Instrument', 'Acceptance']],
+    body: DangoteAcademyCore.inspectionTestSchedule.map(item => [item.step, item.test, item.instrument, item.acceptance])
+  });
+  doc.save('Inspection_Test_Schedule.pdf');
+  showToast('Inspection & test PDF exported.');
+}

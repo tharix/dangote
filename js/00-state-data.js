@@ -7,6 +7,7 @@ const moduleTitles = {
   installation: 'Installation & commissioning record',
   verification: 'Verification practice',
   'protection-coordination': 'Protection coordination lab',
+  compliance: 'Design & compliance',
   'single-line': 'Single-line diagram builder',
   renewables: 'Renewable energy learning lab',
   'learning-paths': 'Electrical learning paths',
@@ -538,6 +539,7 @@ const renderedModules = new Set();
 let onFaultDiagnosisOpen = null;
 const moduleRenderers = {
   'plc-lab': () => renderPlcWorkspace(),
+  compliance: () => renderComplianceSchedule(),
   components: () => renderComponentCatalog(),
   troubleshooting: () => renderTroubleshooting(),
   'station-diagnostics': () => renderStationDiagnostics(),

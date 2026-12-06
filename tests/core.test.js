@@ -3,7 +3,9 @@ const assert = require('node:assert/strict');
 const {
   calculateLoadSizing, calculateScheduleSizing, calculateMotorDesign,
   calculateLedResistor, calculateTransistorBaseResistor,
-  calculateVoltageDivider, calculateRcNetwork, validatePlcProgram, calculatePlcScan
+  calculateVoltageDivider, calculateRcNetwork, validatePlcProgram, calculatePlcScan,
+  calculatePowerFactorCorrection, calculateEarthFaultLoop,
+  toCsv, inspectionTestSchedule
 } = require('../core.js');
 
 test('selects a derated cable for a single-phase load', () => {
@@ -351,4 +353,37 @@ test('calculates RC time constant, settling estimate, and cutoff frequency', () 
 test('rejects RC values outside supported low-voltage learning ranges', () => {
   assert.equal(calculateRcNetwork({ resistance: 999, capacitance: .00001 }).valid, false);
   assert.equal(calculateRcNetwork({ resistance: 10000, capacitance: Infinity }).valid, false);
+});
+
+test('sizes power-factor correction capacitors', () => {
+  const result = calculatePowerFactorCorrection({ power: 10, existingPf: .8, targetPf: .95, phase: 1, voltage: 230 });
+  assert.equal(result.valid, true);
+  assert.equal(result.requiredKvar, 4.213);
+  assert.equal(result.capacitorCurrent, 18.318);
+  assert.equal(calculatePowerFactorCorrection({ power: 10, existingPf: .95, targetPf: .9 }).valid, false);
+  assert.equal(calculatePowerFactorCorrection({ power: 0, existingPf: .8, targetPf: .95 }).valid, false);
+});
+
+test('checks earth-fault loop impedance against the disconnection limit', () => {
+  const result = calculateEarthFaultLoop({ ze: .35, r1: .2, r2: .3, breakerRating: 20, u0: 230 });
+  assert.equal(result.valid, true);
+  assert.equal(result.zs, .85);
+  assert.equal(result.zsMax, 2.3);
+  assert.equal(result.withinLimit, true);
+  const fails = calculateEarthFaultLoop({ ze: 2, r1: 1, r2: 1, breakerRating: 20 });
+  assert.equal(fails.withinLimit, false);
+  assert.equal(calculateEarthFaultLoop({ ze: -1, r1: 0, r2: 0, breakerRating: 20 }).valid, false);
+});
+
+test('serialises rows to CSV with correct escaping', () => {
+  const csv = toCsv([['a', 'b,c'], ['d', 'e"f']]);
+  assert.ok(csv.includes('"b,c"'));
+  assert.ok(csv.includes('"e""f"'));
+  assert.equal(csv.split('\r\n').length, 2);
+});
+
+test('provides a ten-step inspection and test schedule', () => {
+  assert.equal(inspectionTestSchedule.length, 10);
+  assert.equal(inspectionTestSchedule[0].step, 1);
+  assert.ok(inspectionTestSchedule.every(item => item.test && item.acceptance));
 });

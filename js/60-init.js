@@ -1,4 +1,18 @@
 
+(function applySavedTheme() {
+  try {
+    if (localStorage.getItem('dangote-academy-theme') === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      const icon = document.querySelector('#theme-toggle i');
+      if (icon) icon.className = 'fa-solid fa-sun';
+    }
+  } catch {}
+})();
+if ('serviceWorker' in navigator && location.protocol === 'https:' &&
+    !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
 function updatePlcScan() {
   const inputImage = { ...plcInputs };
   let inhibitedOutput = null;
@@ -545,7 +559,21 @@ function initialise() {
     showToast('Offline profile — cloud sign-out is available in Profile.');
   });
   $('#notifications-button').addEventListener('click', () => showToast('No new notifications. You’re all caught up.'));
+  $('#theme-toggle').addEventListener('click', () => {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    if (dark) document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', 'dark');
+    try { localStorage.setItem('dangote-academy-theme', dark ? 'light' : 'dark'); } catch {}
+    const icon = $('#theme-toggle i');
+    if (icon) icon.className = dark ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
+    showToast(dark ? 'Light mode enabled.' : 'Dark mode enabled.');
+  });
   $('#calc-form').addEventListener('submit', calculateLoad);
+  $('#pfc-form').addEventListener('submit', handlePfcSubmit);
+  $('#zs-form').addEventListener('submit', handleZsSubmit);
+  $('#export-it-csv').addEventListener('click', exportInspectionScheduleCsv);
+  $('#export-it-pdf').addEventListener('click', exportInspectionSchedulePdf);
+  $('#export-boq-csv').addEventListener('click', exportBoqCsv);
   const invalidateCalculation = () => {
     invalidateLoadSizingResult();
     clearEngineeringPlot('load-sizing-plot', 'Inputs changed; recalculate to refresh the plot.');

@@ -838,4 +838,20 @@ function reportRows(value, prefix = '', depth = 0) {
     if (item && typeof item === 'object') return reportRows(item, label, depth + 1);
     return [[label, item === null ? 'Not available' : String(item)]];
   }).slice(0, 24);
-}
+}
+function exportBoqCsv() {
+  const rows = [['Description', 'Category', 'Qty', 'Unit', 'Unit price', 'Total']];
+  $$('#boq-body tr').forEach(tr => {
+    const cells = tr.querySelectorAll('td');
+    if (cells.length < 6) return;
+    const description = cells[0].querySelector('strong')?.textContent || cells[0].textContent.trim();
+    const category = cells[1].textContent.trim();
+    const qty = cells[2].querySelector('input')?.value ?? cells[2].textContent.trim();
+    const unit = cells[3].textContent.trim();
+    const unitPrice = cells[4].textContent.trim().replace(/,/g, '');
+    const total = cells[5].textContent.trim().replace(/,/g, '');
+    rows.push([description, category, qty, unit, unitPrice, total]);
+  });
+  downloadBlob(new Blob([DangoteAcademyCore.toCsv(rows)], { type: 'text/csv;charset=utf-8' }), 'Electrical_BOQ.csv');
+  showToast('BOQ exported as CSV.');
+}
