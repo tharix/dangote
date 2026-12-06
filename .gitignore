@@ -19,6 +19,7 @@ ml-service/data/
 
 # Local browser state
 .local-storage/
+.history/
 .env
 .env.*
 !.env.example

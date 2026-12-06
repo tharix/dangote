@@ -505,6 +505,55 @@ const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
 }[character]));
 
+function loadScriptOnce(src) {
+  const existing = $(`script[data-src="${src}"]`);
+  if (existing) return existing.dataset.loaded === 'true' ? Promise.resolve() : existing._loadPromise;
+  const script = document.createElement('script');
+  script.src = src;
+  script.dataset.src = src;
+  script._loadPromise = new Promise((resolve, reject) => {
+    script.onload = () => { script.dataset.loaded = 'true'; resolve(); };
+    script.onerror = () => reject(new Error(`Failed to load ${src}`));
+  });
+  document.head.append(script);
+  return script._loadPromise;
+}
+
+let jsPdfLoadPromise = null;
+function loadJsPdf() {
+  if (window.jspdf?.jsPDF && typeof window.jspdf.jsPDF.API?.autoTable === 'function') return Promise.resolve();
+  if (!jsPdfLoadPromise) {
+    jsPdfLoadPromise = loadScriptOnce('assets/vendor/jspdf/jspdf.umd.min.js')
+      .then(() => loadScriptOnce('assets/vendor/jspdf/jspdf.plugin.autotable.min.js'))
+      .catch(error => { jsPdfLoadPromise = null; throw error; });
+  }
+  return jsPdfLoadPromise;
+}
+
+const renderedModules = new Set();
+let onFaultDiagnosisOpen = null;
+const moduleRenderers = {
+  'plc-lab': () => renderPlcWorkspace(),
+  installation: () => { renderCommissioningChecks(getSavedCommissioningDraft()); renderStandardsReview(getSavedStandardsReviewDraft()); },
+  components: () => renderComponentCatalog(),
+  troubleshooting: () => renderTroubleshooting(),
+  'station-diagnostics': () => renderStationDiagnostics(),
+  'electronics-lab': () => renderElectronicsDiagnostics(),
+  lessons: () => renderLessons(),
+  'single-line': () => renderSingleLineDiagram(),
+  'motor-starter': () => renderStarterSimulation(),
+  review: () => renderReview(),
+  profile: () => { renderAdminTools(); renderCloudWorkspace(); },
+  'circuit-builder': () => { renderCircuitWalkthrough(); renderVirtualInstruments(); },
+  'fault-diagnosis': () => { if (onFaultDiagnosisOpen) onFaultDiagnosisOpen(); }
+};
+function ensureModuleRendered(moduleId) {
+  if (renderedModules.has(moduleId)) return;
+  renderedModules.add(moduleId);
+  const render = moduleRenderers[moduleId];
+  if (render) render();
+}
+
 function getLocalMlServiceUrl() {
   const urlInput = $('#diagnosis-service-url');
   const url = new URL(urlInput?.value.trim() || 'http://127.0.0.1:8001');
@@ -527,6 +576,7 @@ function showToast(message) {
 
 function switchModule(moduleId) {
   if (moduleId !== 'plc-lab') stopPlcScans();
+  ensureModuleRendered(moduleId);
   $$('.nav-item').forEach(item => {
     const active = item.dataset.module === moduleId;
     item.classList.toggle('active', active);
@@ -3350,7 +3400,13 @@ function addBoqRow(description, category, quantity, unit, price) {
   updateBOQ();
 }
 
-function exportPdf() {
+async function exportPdf() {
+  try {
+    await loadJsPdf();
+  } catch {
+    showToast('PDF export is unavailable because the bundled PDF libraries did not load.');
+    return;
+  }
   if (!window.jspdf?.jsPDF || typeof window.jspdf.jsPDF.API?.autoTable !== 'function') {
     showToast('PDF export is unavailable because the bundled PDF libraries did not load.');
     return;
@@ -3454,7 +3510,13 @@ function addCircuitDiagramPage(doc, circuit) {
   doc.text('Conductor colors are illustrative only; this diagram is not an installation drawing.', 14, 267);
 }
 
-function exportEngineeringReportPdf() {
+async function exportEngineeringReportPdf() {
+  try {
+    await loadJsPdf();
+  } catch {
+    showToast('PDF export is unavailable because the bundled PDF libraries did not load.');
+    return false;
+  }
   if (!window.jspdf?.jsPDF || typeof window.jspdf.jsPDF.API?.autoTable !== 'function') {
     showToast('PDF export is unavailable because the bundled PDF libraries did not load.');
     return false;
@@ -5528,10 +5590,7 @@ function initialise() {
   $('#profile-role-display').textContent = `${profile.role[0].toUpperCase()}${profile.role.slice(1)} role`;
   $('#boq-date').textContent = new Date().toLocaleDateString('en-GB');
   restorePlcState();
-  renderPlcWorkspace();
   insertLoadScheduleModule();
-  renderCommissioningChecks(getSavedCommissioningDraft());
-  renderStandardsReview(getSavedStandardsReviewDraft());
   const capacityWarning = document.createElement('small');
   capacityWarning.id = 'res-capacity-warning';
   capacityWarning.setAttribute('role', 'status');
@@ -5541,17 +5600,8 @@ function initialise() {
   updateBOQ();
   refreshProjectList();
   if (!browserTestMode) restoreProjectsFromDatabase();
-  renderComponentCatalog();
-  renderTroubleshooting();
-  renderStationDiagnostics();
-  renderElectronicsDiagnostics();
-  renderLessons();
-  renderSingleLineDiagram();
   restoreVerificationPractice();
-  renderStarterSimulation();
-  renderReview();
   applyRoleControls();
-  renderAdminTools();
   $$('.nav-item').forEach(item => item.addEventListener('click', () => switchModule(item.dataset.module)));
   $$('[data-go]').forEach(item => item.addEventListener('click', () => {
     switchModule(item.dataset.go);
@@ -5792,8 +5842,6 @@ function initialise() {
   $('#walkthrough-reset').addEventListener('click', startCircuitWalkthrough);
   $('#meter-measurement').addEventListener('change', renderVirtualInstruments);
   $('#trend-measurement').addEventListener('change', renderCircuitTrend);
-  renderCircuitWalkthrough();
-  renderVirtualInstruments();
   $('#electronics-diagnostic-results').addEventListener('click', answerElectronicsDiagnostic);
   $('#electronics-led-form').addEventListener('submit', event => { event.preventDefault(); calculateElectronicsDesign('led'); });
   $('#electronics-divider-form').addEventListener('submit', event => { event.preventDefault(); calculateElectronicsDesign('divider'); });
@@ -5851,7 +5899,6 @@ function initialise() {
   $('#save-circuit').addEventListener('click', saveCircuit); $('#load-circuit').addEventListener('click', loadCircuit); $('#export-circuit').addEventListener('click', exportCircuit); $('#import-circuit').addEventListener('click', () => $('#circuit-file').click()); $('#circuit-file').addEventListener('change', importCircuit);
   calculateLoad({ preventDefault() {} }); calculateSchedule(); calculateMotorFeeder(); updateCircuitSummary(); validateCircuit(); updateCircuitHistoryControls();
   initFaultDiagnosis();
-  renderCloudWorkspace();
 }
 
 function initFaultDiagnosis() {
@@ -6024,7 +6071,7 @@ function initFaultDiagnosis() {
     });
   }
 
-  checkService();
+  onFaultDiagnosisOpen = () => checkService();
 }
 
 document.addEventListener('DOMContentLoaded', initialise);
