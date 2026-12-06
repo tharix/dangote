@@ -695,3 +695,19 @@ test('advanced AI lab trains and runs forecast, softmax classifier and anomaly m
   await expect(page.locator('#ai-anom-result')).toContainText('score');
   expect(errors).toEqual([]);
 });
+
+test('AI lab forecasts a time series, trains an MLP and saves a model snapshot', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="ai-lab"]').click();
+  await page.locator('#ai-load-demo').click();
+  await page.locator('#ai-series-form button[type="submit"]').click();
+  await expect(page.locator('#ai-series-result')).toContainText('Demand forecast');
+  await page.selectOption('#ai-clf-type', 'mlp');
+  await page.locator('#ai-clf-form button[type="submit"]').click();
+  await expect(page.locator('#ai-clf-result')).toContainText('Predicted class');
+  await page.locator('#ai-save-models').click();
+  await expect(page.locator('#ai-saved-models li')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});

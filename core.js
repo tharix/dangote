@@ -1096,6 +1096,121 @@
     return { valid: true, score, threshold, anomaly: score > threshold, contributions };
   }
 
+  function movingAverageForecast(series, window, horizon) {
+    const values = (Array.isArray(series) ? series : []).map(Number);
+    const w = Math.max(1, Math.floor(Number(window) || 1));
+    const h = Math.max(1, Math.floor(Number(horizon) || 1));
+    if (values.length < w || values.some(value => !Number.isFinite(value))) {
+      return { valid: false, message: `Provide at least ${w} finite values.` };
+    }
+    const history = values.slice();
+    const forecasts = [];
+    for (let step = 0; step < h; step++) {
+      const slice = history.slice(history.length - w);
+      const next = slice.reduce((sum, value) => sum + value, 0) / w;
+      forecasts.push(next);
+      history.push(next);
+    }
+    let mae = 0;
+    let counted = 0;
+    for (let t = w; t < values.length; t++) {
+      const slice = values.slice(t - w, t);
+      const fitted = slice.reduce((sum, value) => sum + value, 0) / w;
+      mae += Math.abs(values[t] - fitted);
+      counted++;
+    }
+    return { valid: true, window: w, horizon: h, forecasts, mae: counted ? mae / counted : 0 };
+  }
+
+  function holtLinearForecast(series, options = {}) {
+    const values = (Array.isArray(series) ? series : []).map(Number);
+    const alpha = Number.isFinite(options.alpha) ? Math.min(1, Math.max(0, options.alpha)) : 0.5;
+    const beta = Number.isFinite(options.beta) ? Math.min(1, Math.max(0, options.beta)) : 0.3;
+    const horizon = Math.max(1, Math.floor(Number(options.horizon) || 1));
+    if (values.length < 2 || values.some(value => !Number.isFinite(value))) {
+      return { valid: false, message: 'Provide at least two finite values.' };
+    }
+    let level = values[0];
+    let trend = values[1] - values[0];
+    for (let t = 1; t < values.length; t++) {
+      const prevLevel = level;
+      level = alpha * values[t] + (1 - alpha) * (level + trend);
+      trend = beta * (level - prevLevel) + (1 - beta) * trend;
+    }
+    const forecasts = [];
+    for (let step = 1; step <= horizon; step++) forecasts.push(level + step * trend);
+    return { valid: true, level, trend, horizon, forecasts };
+  }
+
+  function trainMlpClassifier(X, y, options = {}) {
+    const hidden = Math.max(1, Math.floor(Number(options.hidden) || 4));
+    const epochs = Number.isFinite(options.epochs) ? Math.max(1, Math.floor(options.epochs)) : 500;
+    const lr = Number.isFinite(options.lr) ? options.lr : 0.1;
+    const rows = Array.isArray(X) ? X : [];
+    const labels = Array.isArray(y) ? y : [];
+    if (!rows.length || rows.length !== labels.length) {
+      return { valid: false, message: 'Provide matching feature rows and labels.' };
+    }
+    const d = Array.isArray(rows[0]) ? rows[0].length : 0;
+    if (d === 0 || rows.some(row => !Array.isArray(row) || row.length !== d || row.some(v => !Number.isFinite(Number(v))))) {
+      return { valid: false, message: 'Every row must have the same number of finite features.' };
+    }
+    const classes = Math.max(...labels.map(Number)) + 1;
+    if (!Number.isFinite(classes) || classes < 2 || labels.some(label => !Number.isInteger(Number(label)) || label < 0)) {
+      return { valid: false, message: 'Labels must be non-negative integers with at least two classes.' };
+    }
+    const W1 = Array.from({ length: hidden }, (_, h) => Array.from({ length: d }, (_, j) => 0.1 * Math.sin((h + 1) * (j + 1) + 1)));
+    const b1 = new Array(hidden).fill(0);
+    const W2 = Array.from({ length: classes }, (_, c) => Array.from({ length: hidden }, (_, h) => 0.1 * Math.cos((c + 1) * (h + 1) + 1)));
+    const b2 = new Array(classes).fill(0);
+    const forward = xi => {
+      const z1 = W1.map((row, h) => row.reduce((sum, w, j) => sum + w * xi[j], b1[h]));
+      const a1 = z1.map(Math.tanh);
+      const logits = W2.map((row, c) => row.reduce((sum, w, h) => sum + w * a1[h], b2[c]));
+      return { z1, a1, probs: softmax(logits) };
+    };
+    for (let epoch = 0; epoch < epochs; epoch++) {
+      for (let i = 0; i < rows.length; i++) {
+        const xi = rows[i].map(Number);
+        const { z1, a1, probs } = forward(xi);
+        const dLogits = probs.slice();
+        dLogits[Number(labels[i])] -= 1;
+        const dW2 = W2.map((row, c) => row.map((_, h) => dLogits[c] * a1[h]));
+        const db2 = dLogits.slice();
+        const da1 = new Array(hidden).fill(0);
+        for (let c = 0; c < classes; c++) for (let h = 0; h < hidden; h++) da1[h] += W2[c][h] * dLogits[c];
+        const dz1 = da1.map((value, h) => value * (1 - a1[h] * a1[h]));
+        const dW1 = W1.map((row, h) => row.map((_, j) => dz1[h] * xi[j]));
+        const db1 = dz1.slice();
+        for (let c = 0; c < classes; c++) { b2[c] -= lr * db2[c]; for (let h = 0; h < hidden; h++) W2[c][h] -= lr * dW2[c][h]; }
+        for (let h = 0; h < hidden; h++) { b1[h] -= lr * db1[h]; for (let j = 0; j < d; j++) W1[h][j] -= lr * dW1[h][j]; }
+        void z1;
+      }
+    }
+    return { valid: true, d, classes, hidden, W1, b1, W2, b2, epochs, lr };
+  }
+
+  function predictMlp(model, x) {
+    if (!model || model.valid !== true || !Array.isArray(x) || x.length !== model.d || x.some(v => !Number.isFinite(Number(v)))) {
+      return { valid: false, message: 'Provide a feature vector matching the trained model.' };
+    }
+    const xi = x.map(Number);
+    const z1 = model.W1.map((row, h) => row.reduce((sum, w, j) => sum + w * xi[j], model.b1[h]));
+    const a1 = z1.map(Math.tanh);
+    const logits = model.W2.map((row, c) => row.reduce((sum, w, h) => sum + w * a1[h], model.b2[c]));
+    const probs = softmax(logits);
+    const predicted = probs.indexOf(Math.max(...probs));
+    const dLogits = new Array(model.classes).fill(0);
+    dLogits[predicted] = 1;
+    const da1 = new Array(model.hidden).fill(0);
+    for (let c = 0; c < model.classes; c++) for (let h = 0; h < model.hidden; h++) da1[h] += model.W2[c][h] * dLogits[c];
+    const dz1 = da1.map((value, h) => value * (1 - a1[h] * a1[h]));
+    const gradX = new Array(model.d).fill(0);
+    for (let h = 0; h < model.hidden; h++) for (let j = 0; j < model.d; j++) gradX[j] += model.W1[h][j] * dz1[h];
+    const contributions = gradX.map((g, j) => ({ feature: j, value: g * xi[j] })).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+    return { valid: true, predicted, probabilities: probs, contributions };
+  }
+
   return {
     calculateLoadSizing, calculateScheduleSizing, calculateMotorDesign,
     calculateLedResistor, calculateTransistorBaseResistor,
@@ -1111,6 +1226,8 @@
     calculateTransformerSizing, calculateUpsSizing,
     fitLinearRegression, predictLinear,
     trainSoftmaxClassifier, predictSoftmax,
-    fitGaussianModel, anomalyScore
+    fitGaussianModel, anomalyScore,
+    movingAverageForecast, holtLinearForecast,
+    trainMlpClassifier, predictMlp
   };
 }));
