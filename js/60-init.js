@@ -546,6 +546,11 @@ function initialise() {
   });
   $('#notifications-button').addEventListener('click', () => showToast('No new notifications. You’re all caught up.'));
   $('#calc-form').addEventListener('submit', calculateLoad);
+  $('#thd-form').addEventListener('submit', handleThdSubmit);
+  $('#vfd-form').addEventListener('submit', handleVfdSubmit);
+  $('#pv-form').addEventListener('submit', handlePvSubmit);
+  $('#ev-form').addEventListener('submit', handleEvSubmit);
+  $('#genset-form').addEventListener('submit', handleGensetSubmit);
   const invalidateCalculation = () => {
     invalidateLoadSizingResult();
     clearEngineeringPlot('load-sizing-plot', 'Inputs changed; recalculate to refresh the plot.');

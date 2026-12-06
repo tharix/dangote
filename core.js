@@ -505,10 +505,133 @@
     };
   }
 
+  function calculateHarmonicDistortion(input) {
+    const fundamental = Number(input.fundamental);
+    const harmonics = Array.isArray(input.harmonics) ? input.harmonics.map(Number) : [];
+    const valid = Number.isFinite(fundamental) && fundamental > 0 &&
+      harmonics.length > 0 && harmonics.every(value => Number.isFinite(value) && value >= 0);
+    if (!valid) {
+      return { valid: false, thdPercent: 0, limitPercent: 5, withinLimit: false,
+        message: 'Enter a fundamental > 0 and one or more harmonic magnitudes (≥ 0).' };
+    }
+    const sumSquares = harmonics.reduce((total, value) => total + value * value, 0);
+    const thdPercent = (Math.sqrt(sumSquares) / fundamental) * 100;
+    const limitPercent = 5;
+    return {
+      valid: true,
+      thdPercent: round(thdPercent, 2), limitPercent,
+      withinLimit: thdPercent <= limitPercent,
+      message: thdPercent <= limitPercent
+        ? `THD ${round(thdPercent, 2)}% is within the ${limitPercent}% classroom guideline.`
+        : `THD ${round(thdPercent, 2)}% exceeds the ${limitPercent}% guideline — consider filtering.`
+    };
+  }
+
+  function calculateVfdSavings(input) {
+    const motorKw = Number(input.motorKw);
+    const hours = Number(input.hoursPerYear);
+    const load = Number(input.loadFraction);
+    const tariff = Number(input.tariff) > 0 ? Number(input.tariff) : 50;
+    const valid = Number.isFinite(motorKw) && motorKw > 0 &&
+      Number.isFinite(hours) && hours > 0 &&
+      Number.isFinite(load) && load > 0 && load <= 1;
+    if (!valid) {
+      return { valid: false, throttleKwh: 0, vfdKwh: 0, savedKwh: 0, savedCost: 0,
+        message: 'Enter motor kW > 0, hours > 0 and a load fraction in (0, 1].' };
+    }
+    const throttlePower = motorKw * (0.25 + 0.75 * load);
+    const vfdPower = motorKw * Math.pow(load, 3) / 0.95;
+    const throttleKwh = throttlePower * hours;
+    const vfdKwh = vfdPower * hours;
+    const savedKwh = Math.max(0, throttleKwh - vfdKwh);
+    return {
+      valid: true,
+      throttleKwh: round(throttleKwh, 1), vfdKwh: round(vfdKwh, 1),
+      savedKwh: round(savedKwh, 1), savedCost: round(savedKwh * tariff, 2),
+      message: `A VSD could save about ${round(savedKwh, 0)} kWh/year (~${round(savedKwh * tariff, 0)} currency units).`
+    };
+  }
+
+  function calculatePvArray(input) {
+    const panelW = Number(input.panelW);
+    const panelCount = Number(input.panelCount);
+    const peakSunHours = Number(input.peakSunHours);
+    const loss = Number(input.systemLoss) > 0 ? Number(input.systemLoss) : 0.8;
+    const dailyLoad = Number(input.dailyLoadKwh);
+    const autonomy = Number(input.autonomyDays) > 0 ? Number(input.autonomyDays) : 1;
+    const dod = Number(input.depthOfDischarge) > 0 && Number(input.depthOfDischarge) <= 1 ? Number(input.depthOfDischarge) : 0.5;
+    const batteryKwh = Number(input.batteryKwh);
+    const valid = [panelW, panelCount, peakSunHours, dailyLoad, batteryKwh].every(Number.isFinite) &&
+      panelW > 0 && panelCount > 0 && peakSunHours > 0 && dailyLoad >= 0 && batteryKwh >= 0;
+    if (!valid) {
+      return { valid: false, arrayKwp: 0, dailyKwh: 0, requiredBatteryKwh: 0, batteryAdequate: false,
+        message: 'Enter panel watts/count, peak sun hours, daily load and battery kWh.' };
+    }
+    const arrayKwp = (panelW * panelCount) / 1000;
+    const dailyKwh = arrayKwp * peakSunHours * loss;
+    const requiredBatteryKwh = (dailyLoad * autonomy) / dod;
+    const batteryAdequate = batteryKwh + 1e-9 >= requiredBatteryKwh;
+    return {
+      valid: true,
+      arrayKwp: round(arrayKwp, 3), dailyKwh: round(dailyKwh, 2),
+      requiredBatteryKwh: round(requiredBatteryKwh, 2), batteryAdequate,
+      generationAdequate: dailyKwh >= dailyLoad,
+      message: `Array ${round(arrayKwp, 2)} kWp yields ~${round(dailyKwh, 1)} kWh/day; battery ${batteryAdequate ? 'meets' : 'is below'} the ${round(requiredBatteryKwh, 1)} kWh autonomy target.`
+    };
+  }
+
+  function calculateEvCharging(input) {
+    const chargerKw = Number(input.chargerKw);
+    const count = Number(input.count);
+    const diversity = Number(input.diversity);
+    const supplyKva = Number(input.supplyKva);
+    const pf = Number(input.pf) > 0 && Number(input.pf) <= 1 ? Number(input.pf) : 0.95;
+    const valid = Number.isFinite(chargerKw) && chargerKw > 0 &&
+      Number.isInteger(count) && count > 0 &&
+      Number.isFinite(diversity) && diversity > 0 && diversity <= 1 &&
+      Number.isFinite(supplyKva) && supplyKva > 0;
+    if (!valid) {
+      return { valid: false, demandKva: 0, withinSupply: false,
+        message: 'Enter charger kW > 0, a whole count > 0, diversity in (0, 1] and supply kVA > 0.' };
+    }
+    const demandKw = chargerKw * count * diversity;
+    const demandKva = demandKw / pf;
+    const withinSupply = demandKva <= supplyKva;
+    return {
+      valid: true,
+      demandKw: round(demandKw, 2), demandKva: round(demandKva, 2), supplyKva,
+      withinSupply,
+      message: withinSupply
+        ? `EV demand ${round(demandKva, 1)} kVA is within the ${supplyKva} kVA supply.`
+        : `EV demand ${round(demandKva, 1)} kVA exceeds the ${supplyKva} kVA supply — apply load management.`
+    };
+  }
+
+  function calculateGenset(input) {
+    const loadKva = Number(input.loadKva);
+    const largestMotorStartKva = Number(input.largestMotorStartKva) > 0 ? Number(input.largestMotorStartKva) : 0;
+    const margin = Number(input.margin) > 0 ? Number(input.margin) : 0.25;
+    const valid = Number.isFinite(loadKva) && loadKva > 0;
+    if (!valid) {
+      return { valid: false, recommendedKva: 0, message: 'Enter the connected load in kVA (> 0).' };
+    }
+    const withMargin = loadKva * (1 + margin);
+    const requiredKva = withMargin + largestMotorStartKva;
+    const standardSizes = [5, 8, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 125, 150, 200, 250, 300, 350, 400, 500, 600, 800, 1000, 1250, 1500];
+    const recommendedKva = standardSizes.find(size => size >= requiredKva) || Math.ceil(requiredKva / 100) * 100;
+    return {
+      valid: true,
+      requiredKva: round(requiredKva, 2), recommendedKva,
+      message: `Select at least a ${recommendedKva} kVA genset (${round(requiredKva, 1)} kVA required with ${round(margin * 100, 0)}% margin).`
+    };
+  }
+
   return {
     calculateLoadSizing, calculateScheduleSizing, calculateMotorDesign,
     calculateLedResistor, calculateTransistorBaseResistor,
     calculateVoltageDivider, calculateRcNetwork,
-    validatePlcProgram, calculatePlcScan
+    validatePlcProgram, calculatePlcScan,
+    calculateHarmonicDistortion, calculateVfdSavings, calculatePvArray,
+    calculateEvCharging, calculateGenset
   };
 }));
