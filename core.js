@@ -702,6 +702,60 @@
     };
   }
 
+  function scheduleReview(prior, rating, now) {
+    const time = now ? new Date(now) : new Date();
+    if (Number.isNaN(time.getTime())) {
+      return { valid: false, repetitions: 0, interval: 0, ease: 2.5, dueAt: null,
+        message: 'Provide a valid date/time.' };
+    }
+    const q = Number(rating);
+    if (!Number.isFinite(q) || q < 0 || q > 5) {
+      return { valid: false, repetitions: 0, interval: 0, ease: 2.5, dueAt: null,
+        message: 'Rating must be between 0 and 5.' };
+    }
+    const prev = prior && typeof prior === 'object' ? prior : {};
+    let ease = Number(prev.ease) > 0 ? Number(prev.ease) : 2.5;
+    let interval = Number(prev.interval) > 0 ? Number(prev.interval) : 0;
+    let repetitions = Number.isInteger(prev.repetitions) && prev.repetitions >= 0 ? prev.repetitions : 0;
+    if (q < 3) {
+      repetitions = 0;
+      interval = 1;
+    } else {
+      if (repetitions === 0) interval = 1;
+      else if (repetitions === 1) interval = 6;
+      else interval = Math.round(interval * ease);
+      ease = ease + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02));
+      if (ease < 1.3) ease = 1.3;
+      repetitions += 1;
+    }
+    const due = new Date(time.getTime() + interval * 86400000);
+    return {
+      valid: true, repetitions, interval, ease: round(ease, 2),
+      dueAt: due.toISOString(),
+      message: `Next review in ${interval} day${interval === 1 ? '' : 's'} (repetition ${repetitions}).`
+    };
+  }
+
+  function assessArcFlashRisk(input) {
+    const voltage = Number(input.voltage);
+    const availableFaultCurrent = Number(input.availableFaultCurrent);
+    const valid = Number.isFinite(voltage) && voltage > 0;
+    if (!valid) {
+      return { valid: false, shockHazard: false, arcFlashHazard: false, studyRequired: true,
+        message: 'Enter the working voltage (> 0).' };
+    }
+    const shockHazard = voltage >= 50;
+    const arcFlashHazard = voltage >= 50 && Number.isFinite(availableFaultCurrent) && availableFaultCurrent > 0;
+    return {
+      valid: true, shockHazard, arcFlashHazard, studyRequired: true,
+      message: arcFlashHazard
+        ? 'An arc-flash hazard exists. Incident energy and the arc-flash boundary require an IEEE 1584 / NFPA 70E study by a qualified engineer — this tool does not calculate a safe number.'
+        : shockHazard
+          ? 'Shock hazard present (≥ 50 V). Verify isolation and PPE; arc-flash study still required if fault current is available.'
+          : 'Below 50 V the shock risk is lower, but a qualified assessment is still required before work.'
+    };
+  }
+
   return {
     calculateLoadSizing, calculateScheduleSizing, calculateMotorDesign,
     calculateLedResistor, calculateTransistorBaseResistor,
@@ -710,6 +764,7 @@
     calculatePowerFactorCorrection, calculateEarthFaultLoop,
     toCsv, inspectionTestSchedule,
     calculateHarmonicDistortion, calculateVfdSavings, calculatePvArray,
-    calculateEvCharging, calculateGenset
+    calculateEvCharging, calculateGenset,
+    scheduleReview, assessArcFlashRisk
   };
 }));

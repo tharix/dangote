@@ -579,6 +579,11 @@ function initialise() {
   $('#pv-form').addEventListener('submit', handlePvSubmit);
   $('#ev-form').addEventListener('submit', handleEvSubmit);
   $('#genset-form').addEventListener('submit', handleGensetSubmit);
+  $('#arcflash-form').addEventListener('submit', handleArcFlashSubmit);
+  $('#lesson-results').addEventListener('click', event => {
+    const speak = event.target.closest('[data-speak]');
+    if (speak) speakLesson(speak.dataset.speak);
+  });
   const invalidateCalculation = () => {
     invalidateLoadSizingResult();
     clearEngineeringPlot('load-sizing-plot', 'Inputs changed; recalculate to refresh the plot.');

@@ -7,7 +7,8 @@ const {
   calculatePowerFactorCorrection, calculateEarthFaultLoop,
   toCsv, inspectionTestSchedule,
   calculateHarmonicDistortion, calculateVfdSavings, calculatePvArray,
-  calculateEvCharging, calculateGenset
+  calculateEvCharging, calculateGenset,
+  scheduleReview, assessArcFlashRisk
 } = require('../core.js');
 
 test('selects a derated cable for a single-phase load', () => {
@@ -432,4 +433,30 @@ test('recommends a standard genset rating with margin', () => {
   assert.equal(result.valid, true);
   assert.equal(result.requiredKva, 175);
   assert.equal(result.recommendedKva, 200);
+});
+
+test('schedules spaced-repetition reviews (SM-2 lite)', () => {
+  const first = scheduleReview(null, 5, '2026-01-01T00:00:00Z');
+  assert.equal(first.valid, true);
+  assert.equal(first.repetitions, 1);
+  assert.equal(first.interval, 1);
+  assert.equal(first.ease, 2.6);
+  const second = scheduleReview(first, 4, '2026-01-02T00:00:00Z');
+  assert.equal(second.interval, 6);
+  assert.equal(second.repetitions, 2);
+  const lapse = scheduleReview(second, 2, '2026-01-08T00:00:00Z');
+  assert.equal(lapse.repetitions, 0);
+  assert.equal(lapse.interval, 1);
+  assert.equal(scheduleReview(null, 9).valid, false);
+});
+
+test('flags arc-flash and shock hazards without inventing an incident-energy number', () => {
+  const result = assessArcFlashRisk({ voltage: 400, availableFaultCurrent: 5000 });
+  assert.equal(result.valid, true);
+  assert.equal(result.arcFlashHazard, true);
+  assert.equal(result.studyRequired, true);
+  assert.ok(result.message.includes('study'));
+  const low = assessArcFlashRisk({ voltage: 24, availableFaultCurrent: 0 });
+  assert.equal(low.arcFlashHazard, false);
+  assert.equal(assessArcFlashRisk({ voltage: 0 }).valid, false);
 });

@@ -8,6 +8,7 @@ const moduleTitles = {
   verification: 'Verification practice',
   'protection-coordination': 'Protection coordination lab',
   compliance: 'Design & compliance',
+  'arc-flash': 'Arc flash & safety',
   'single-line': 'Single-line diagram builder',
   renewables: 'Renewable energy learning lab',
   'energy-drives': 'Energy & drives lab',

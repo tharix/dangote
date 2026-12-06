@@ -941,3 +941,28 @@ function handleGensetSubmit(event) {
   });
   setLearningResult('genset-result', result.valid ? 'Recommended rating' : 'Review inputs', result.message);
 }
+
+function handleArcFlashSubmit(event) {
+  event?.preventDefault?.();
+  const result = DangoteAcademyCore.assessArcFlashRisk({
+    voltage: $('#af-voltage').value,
+    availableFaultCurrent: $('#af-fault').value
+  });
+  const heading = !result.valid ? 'Review inputs'
+    : result.arcFlashHazard ? 'Arc-flash hazard — study required'
+    : result.shockHazard ? 'Shock hazard present'
+    : 'Lower shock risk — still assess';
+  const el = $('#arcflash-result');
+  if (el) el.innerHTML = `<p class="eyebrow">Result</p><h3>${escapeHtml(heading)}</h3><p>${escapeHtml(result.message)}</p>`;
+}
+
+function speakLesson(id) {
+  const lesson = guidedLessons.find(item => item.id === id);
+  if (!lesson || !('speechSynthesis' in window)) {
+    showToast('Read-aloud is not supported in this browser.');
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(`${lesson.title}. ${lesson.objective} Hint: ${lesson.hint}`);
+  window.speechSynthesis.speak(utterance);
+}
