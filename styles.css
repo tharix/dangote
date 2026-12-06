@@ -1091,3 +1091,207 @@ button:disabled { cursor: not-allowed; opacity: .68; }
 .lang-picker { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--canvas); color: var(--ink); }
 .lang-picker select { border: none; background: transparent; color: inherit; font: inherit; padding: 2px 4px; cursor: pointer; }
 [data-theme="dark"] .lang-picker { background: var(--paper); color: var(--ink); }
+
+/* ============================================================
+   UI / UX polish — buttons, states & interaction feedback
+   ============================================================ */
+
+/* Design tokens for interaction */
+:root {
+  --radius-pill: 999px;
+  --press-scale: .97;
+  --ease-out: cubic-bezier(.22, .61, .36, 1);
+  --focus-ring: 0 0 0 3px rgba(23, 107, 142, .22);
+  --btn-lift: 0 6px 16px rgba(23, 107, 142, .18);
+}
+
+/* Text selection + custom scrollbars */
+::selection { color: #fff; background: rgba(23, 107, 142, .55); }
+* { scrollbar-width: thin; scrollbar-color: #b7c6d4 transparent; }
+*::-webkit-scrollbar { width: 11px; height: 11px; }
+*::-webkit-scrollbar-thumb { background: #c2cfdb; border: 3px solid transparent; border-radius: var(--radius-pill); background-clip: content-box; }
+*::-webkit-scrollbar-thumb:hover { background: #9fb2c4; background-clip: content-box; }
+[data-theme="dark"] *::-webkit-scrollbar-thumb { background: #33465e; background-clip: content-box; }
+
+/* Shared button motion */
+.primary-button, .secondary-button, .success-button, .text-button, .icon-button,
+.quick-actions button, .scenario-option, .component-drag, .nav-item, .dashboard-open-project {
+  transition: background-color .18s var(--ease-out), border-color .18s var(--ease-out),
+    color .18s var(--ease-out), box-shadow .18s var(--ease-out), transform .12s var(--ease-out);
+}
+
+/* Consistent icon sizing inside labelled buttons */
+.primary-button i, .secondary-button i, .success-button i, .text-button i { font-size: 14px; line-height: 1; }
+
+/* Pressed feedback for every raised button (overrides the hover lift) */
+.primary-button:active, .secondary-button:active, .success-button:active,
+.quick-actions button:active, .dashboard-open-project:active {
+  transform: translateY(0) scale(var(--press-scale));
+  box-shadow: none;
+}
+.primary-button:active { box-shadow: inset 0 2px 6px rgba(0, 0, 0, .22); }
+.secondary-button:active { box-shadow: inset 0 2px 5px rgba(23, 107, 142, .14); }
+.success-button:active { box-shadow: inset 0 2px 6px rgba(0, 0, 0, .25); }
+
+/* Icon buttons — give them a real hover/active surface */
+.icon-button { border-radius: var(--radius-control); }
+.icon-button:hover { color: var(--blue); background: rgba(23, 107, 142, .1); }
+.icon-button:active { transform: scale(var(--press-scale)); background: rgba(23, 107, 142, .18); }
+[data-theme="dark"] .icon-button:hover { background: rgba(255, 255, 255, .08); }
+[data-theme="dark"] .icon-button:active { background: rgba(255, 255, 255, .14); }
+
+/* Text buttons — clearer affordance */
+.text-button { border-radius: 6px; padding: 2px 4px; margin: -2px -4px; }
+.text-button:hover { color: #0c4b64; text-decoration: underline; text-underline-offset: 3px; }
+.text-button:active { transform: scale(var(--press-scale)); }
+[data-theme="dark"] .text-button:hover { color: #7cc4e6; }
+
+/* Quick-action rows */
+.quick-actions button:active { transform: scale(var(--press-scale)); }
+
+/* Scenario / quiz options */
+.scenario-option { cursor: pointer; }
+.scenario-option:not(.correct):not(.incorrect):hover { background: #eef7ff; }
+.scenario-option:active { transform: scale(var(--press-scale)); }
+.scenario-option:disabled { cursor: default; opacity: .72; }
+
+/* Navigation items */
+.nav-item:active { transform: scale(var(--press-scale)); }
+
+/* Guided-project summary is keyboard-operable — give it a focus ring */
+.guided-project-card summary:focus-visible { outline: 3px solid #005fcc; outline-offset: 3px; border-radius: 9px; }
+
+/* Button rows: consistent rhythm and wrapping */
+.button-row { gap: 10px; flex-wrap: wrap; }
+.button-row > .primary-button, .button-row > .secondary-button, .button-row > .success-button { flex: 0 0 auto; }
+
+/* Full-width buttons keep their width under press */
+.full-width:active { transform: scale(.995); }
+
+/* Disabled buttons: no motion, clear state */
+.primary-button:disabled, .secondary-button:disabled, .success-button:disabled,
+.text-button:disabled, .icon-button:disabled, .quick-actions button:disabled {
+  transform: none !important;
+  box-shadow: none !important;
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+/* Loading state — toggle with class="is-loading" */
+.is-loading { position: relative; pointer-events: none; color: transparent !important; }
+.is-loading > * { visibility: hidden; }
+.is-loading::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  color: #fff;
+  animation: btn-spin .6s linear infinite;
+}
+.secondary-button.is-loading::after { color: var(--blue); }
+@keyframes btn-spin { to { transform: rotate(360deg); } }
+
+/* Respect reduced-motion (already global) — keep spinner but slow it */
+@media (prefers-reduced-motion: reduce) {
+  .is-loading::after { animation-duration: 1.2s; }
+}
+
+/* Touch devices: drop hover lift to avoid sticky hover */
+@media (hover: none) {
+  .primary-button:hover, .secondary-button:hover, .success-button:hover { transform: none; }
+}
+
+/* ============================================================
+   Colour system — one cohesive, accessible brand palette
+   Brand: deep teal · Navy ink · Warm-yellow accent
+   ============================================================ */
+:root {
+  --ink: #12283a;
+  --muted: #5a6b7d;
+  --line: #d7e0e8;
+  --paper: #ffffff;
+  --canvas: #eef3f7;
+  --navy: #0f2a40;
+  --navy-soft: #16374f;
+
+  /* Unified brand — the teal used across overrides is now the token */
+  --blue: #176b8e;
+  --blue-strong: #0f5570;
+  --blue-soft: #e3f1f4;
+  --accent: #f7c948;
+  --accent-strong: #e0a92b;
+
+  --green: #1f9d70;
+  --green-strong: #167f5a;
+  --red: #d84f55;
+  --violet: #7467d9;
+
+  --shadow: 0 14px 32px rgba(16, 42, 63, .09);
+}
+
+/* Surfaces follow tokens */
+body { color: var(--ink); background: var(--canvas); }
+.topbar { background: rgba(255, 255, 255, .92); }
+.panel, .results-panel, .stat-card, .component-card, .scenario-card,
+.resource-card, .lesson-card, .review-card, .guided-projects { background-color: var(--paper); }
+.stat-card { border-top-color: var(--blue); }
+.stat-card.green { border-top-color: var(--green); }
+.stat-card.violet { border-top-color: var(--violet); }
+.stat-card.yellow { border-top-color: var(--accent-strong); }
+
+/* Buttons — brand teal, single source of truth */
+.primary-button {
+  color: #fff;
+  background: linear-gradient(110deg, var(--blue), var(--blue-strong));
+  box-shadow: 0 5px 13px rgba(23, 107, 142, .2);
+}
+.primary-button:hover { background: linear-gradient(110deg, #125c79, #0c4b64); }
+.success-button { background: linear-gradient(110deg, var(--green), var(--green-strong)); }
+.success-button:hover { background: var(--green-strong); }
+.secondary-button { color: var(--ink); background: var(--paper); border-color: var(--line); }
+.secondary-button:hover { color: var(--blue); border-color: #71b2bf; background: var(--blue-soft); }
+.text-button { color: var(--blue); }
+.text-button:hover { color: var(--blue-strong); }
+.icon-button:hover { color: var(--blue); background: var(--blue-soft); }
+
+/* Links, accents, focus */
+.accent, .eyebrow.accent { color: var(--blue); }
+input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(23, 107, 142, .16); }
+
+/* Sidebar active state uses the warm accent */
+.nav-item:hover, .nav-item.active { background: rgba(255, 255, 255, .09); box-shadow: inset 3px 0 var(--accent); }
+.nav-item.active i { color: var(--accent); }
+
+/* Dark theme — cohesive navy-slate with a brighter teal for contrast */
+[data-theme="dark"] {
+  --ink: #e8eef5;
+  --muted: #a3b2c4;
+  --line: #2b3d54;
+  --paper: #12253c;
+  --canvas: #0a1c2e;
+  --navy: #081522;
+  --navy-soft: #11273c;
+  --blue: #3aa0c4;
+  --blue-strong: #2a90b5;
+  --blue-soft: #14304a;
+  --green: #34c08a;
+  --green-strong: #2aa877;
+  --accent: #f7c948;
+  --shadow: 0 14px 32px rgba(0, 0, 0, .4);
+}
+[data-theme="dark"] .topbar { background: rgba(10, 28, 46, .92); }
+[data-theme="dark"] .primary-button { color: #06202e; }
+[data-theme="dark"] .secondary-button:hover { color: var(--blue); background: var(--blue-soft); }
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .panel,
+[data-theme="dark"] .component-card,
+[data-theme="dark"] .scenario-card,
+[data-theme="dark"] .resource-card,
+[data-theme="dark"] .lesson-card,
+[data-theme="dark"] .review-card { background: var(--paper); color: var(--ink); }
