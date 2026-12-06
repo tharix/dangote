@@ -9,7 +9,8 @@ const {
   calculateHarmonicDistortion, calculateVfdSavings, calculatePvArray,
   calculateEvCharging, calculateGenset,
   scheduleReview, assessArcFlashRisk,
-  engineerSignalFeatures, trainCentroidModel, classifySignal, evaluateChallenge
+  engineerSignalFeatures, trainCentroidModel, classifySignal, evaluateChallenge,
+  calculateTransformerSizing, calculateUpsSizing
 } = require('../core.js');
 
 test('selects a derated cable for a single-phase load', () => {
@@ -521,4 +522,28 @@ test('grades a fault-injection challenge run with streaks', () => {
   assert.equal(perfect.bestStreak, 3);
   assert.equal(perfect.score, 100);
   assert.equal(evaluateChallenge([], {}).valid, false);
+});
+
+test('sizes a transformer with ambient, altitude, harmonic and growth factors', () => {
+  const base = calculateTransformerSizing({ loadKva: 100, ambientC: 30, altitudeM: 1000, harmonicFactor: 1, growth: .25 });
+  assert.equal(base.valid, true);
+  assert.equal(base.requiredKva, 125);
+  assert.equal(base.recommendedKva, 125);
+  const harmonic = calculateTransformerSizing({ loadKva: 100, harmonicFactor: 1.2, growth: .25 });
+  assert.equal(harmonic.requiredKva, 150);
+  assert.equal(harmonic.recommendedKva, 160);
+  const derated = calculateTransformerSizing({ loadKva: 100, ambientC: 40, growth: .25 });
+  assert.equal(derated.ambientFactor, 0.9);
+  assert.equal(derated.recommendedKva, 160);
+  assert.equal(calculateTransformerSizing({ loadKva: 0 }).valid, false);
+});
+
+test('sizes a UPS and battery bank for autonomy', () => {
+  const result = calculateUpsSizing({ loadW: 1000, pf: .9, efficiency: .9, autonomyMinutes: 10, batteryVoltage: 48, batteryAh: 100, depthOfDischarge: .8 });
+  assert.equal(result.valid, true);
+  assert.equal(result.loadVa, 1111.1);
+  assert.equal(result.recommendedUpsKva, 2);
+  assert.equal(result.requiredBatteryAh, 4.8);
+  assert.equal(result.strings, 1);
+  assert.equal(calculateUpsSizing({ loadW: 1000, pf: 0 }).valid, false);
 });

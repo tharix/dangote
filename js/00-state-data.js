@@ -12,6 +12,7 @@ const moduleTitles = {
   'single-line': 'Single-line diagram builder',
   renewables: 'Renewable energy learning lab',
   'energy-drives': 'Energy & drives lab',
+  'backup-supply': 'Transformer & UPS sizing',
   'learning-paths': 'Electrical learning paths',
   components: 'Component selection wizard',
   boq: 'Bill of quantities',
@@ -947,10 +948,12 @@ const i18nMessages = {
     'nav.fault-challenge': 'Fault Challenge', 'nav.lessons': 'Lessons',
     'nav.learning-paths': 'Learning Paths', 'nav.review': 'Instructor Review',
     'nav.profile': 'Profile', 'nav.library': 'Datasheet Library',
+    'nav.backup-supply': 'Transformer & UPS',
     'sm.title': 'Explainable signal model',
     'sm.intro': 'Train a transparent nearest-centroid classifier from your own labelled examples, then classify a new signal and see which engineered features drove the decision.',
     'fc.title': 'Fault-injection challenge',
-    'fc.intro': 'Read each injected-fault scenario, choose the safest evidence-led response, then check your score, accuracy, and streak.'
+    'fc.intro': 'Read each injected-fault scenario, choose the safest evidence-led response, then check your score, accuracy, and streak.',
+    'bs.intro': 'Size a distribution transformer with ambient, altitude, harmonic and growth factors, and a UPS with battery autonomy.'
   },
   ha: {
     'label.workspace': 'Wurin aiki', 'label.tools': "Kayan injiniya",
@@ -970,47 +973,53 @@ const i18nMessages = {
     'sm.title': 'Samfurin siginar bayani',
     'sm.intro': 'Yi amfani da samfurin da ka ba da alama, sannan a rarraba sabuwar sigina tare da nuna wadannan halaye suka yi tasiri.',
     'fc.title': 'Kalubalen saka matsala',
-    'fc.intro': 'Karanta kowane yanayin da aka saka, zabi mafi amincin amsa, sannan a duba maki daidaito da jerin.'
+    'fc.intro': 'Karanta kowane yanayin da aka saka, zabi mafi amincin amsa, sannan a duba maki daidaito da jerin.',
+    'nav.backup-supply': 'Transformer & UPS',
+    'bs.intro': 'Yi girman transformer da abubuwan da ke shafar sa, da kuma UPS da isasshen batir.'
   },
   yo: {
-    'label.workspace': 'Opo i??', 'label.tools': 'Ohun ?gun',
-    'top.training': 'I?? ?k?', 'top.find': 'W� ohun',
-    'nav.dashboard': 'Dashboard', 'nav.calculators': 'Ife & iw?n waya',
+    'label.workspace': 'Opo ise', 'label.tools': 'Ohun egun',
+    'top.training': 'Ise eko', 'top.find': 'Wa ohun',
+    'nav.dashboard': 'Dashboard', 'nav.calculators': 'Ife & iwon waya',
     'nav.load-schedule': 'Ipin ife', 'nav.motor-design': 'Apa ifipani motor',
     'nav.protection-coordination': 'Ilana ominira', 'nav.compliance': 'Apa & ibele',
-    'nav.arc-flash': 'Tanran arc & aabo', 'nav.single-line': 'Olupin ona ?kan',
-    'nav.renewables': 'Lab agbona tuntun', 'nav.energy-drives': 'Agbona & aw?n ofa',
+    'nav.arc-flash': 'Tanran arc & aabo', 'nav.single-line': 'Olupin ona okan',
+    'nav.renewables': 'Lab agbona tuntun', 'nav.energy-drives': 'Agbona & awon ofa',
     'nav.signal-model': 'Aworan itupalotede', 'nav.fault-challenge': 'Ogun esubi',
-    'nav.lessons': 'Eko', 'nav.learning-paths': 'Ona ?k?',
+    'nav.lessons': 'Eko', 'nav.learning-paths': 'Ona eko',
     'nav.components': 'Iyan aaye', 'nav.boq': 'Owo ohun',
     'nav.circuit-builder': 'Olupin ehin', 'nav.plc-lab': 'PLC Ladder Logic',
     'nav.troubleshooting': 'Wadi esubi', 'nav.station-diagnostics': 'Abo ile itura',
     'nav.electronics-lab': 'Lab emi', 'nav.fault-diagnosis': 'Ojute esubi AI',
     'nav.library': 'Ife kiko data', 'nav.review': 'Abo oluko', 'nav.profile': 'Ogo offline',
+    'nav.backup-supply': 'Transformer & UPS',
     'sm.title': 'Aworan itan asiwere',
     'sm.intro': 'Ko ere itupalotede lati awon apeere re, lehinna se asiwere aaye tuntun ati rii awon eya ti o se pinnu.',
     'fc.title': 'Ogun fifun esubi',
-    'fc.intro': 'Ka ka si akon? esubi kokan, yan aaboju ti o ni aabo jul?, lehinna say?wo akongi, ominira, ati asan.'
+    'fc.intro': 'Ka ka si akono esubi kokan, yan aaboju ti o ni aabo julo, lehinna sayewo akongi, ominira, ati asan.',
+    'bs.intro': 'Tun transformer nipin eko agbegbe ati UPS pelu agbara batiri to to.'
   },
   ig: {
-    'label.workspace': 'Ebe ?r?', 'label.tools': 'Ngwa injinia',
-    'top.training': '?r? ?m?ta', 'top.find': 'Ch?ta ngwa',
+    'label.workspace': 'Ebe oru', 'label.tools': 'Ngwa injinia',
+    'top.training': 'Oru imuta', 'top.find': 'Chota ngwa',
     'nav.dashboard': 'Dashboard', 'nav.calculators': 'Ibu & nhazi waya',
-    'nav.load-schedule': 'Ndep?ta ibu', 'nav.motor-design': 'Nhazi mee motor',
-    'nav.protection-coordination': 'Nhazi nchedo', 'nav.compliance': 'Nhazi & ?tinye iwu',
-    'nav.arc-flash': '?k? arc & nchebe', 'nav.single-line': 'Onye nr? otu ah?r?',
-    'nav.renewables': 'Nl?r? mm?? ike ?h?r?', 'nav.energy-drives': 'Ike & mee',
-    'nav.signal-model': 'Mkpisi anya nk?wa', 'nav.fault-challenge': 'Ihe ?ma aka nsogbu',
-    'nav.lessons': 'Ihe ?m?ta', 'nav.learning-paths': '?z? ?m?ta',
-    'nav.components': 'Nh?r? ngwa', 'nav.boq': 'Akw?kw? ?gw?',
-    'nav.circuit-builder': 'Onye nr? circuit', 'nav.plc-lab': 'PLC Ladder Logic',
-    'nav.troubleshooting': 'Ido nsogbu', 'nav.station-diagnostics': 'Nch?p? station',
-    'nav.electronics-lab': 'Nl?r? elektroniks', 'nav.fault-diagnosis': '?mata nsogbu AI',
-    'nav.library': 'Akw?kw? data', 'nav.review': 'Nlele onye nkuzi', 'nav.profile': 'Profa?l? offline',
-    'sm.title': 'Mkpisi ?k? akara nk?wa',
-    'sm.intro': 'Z?? ihe nl?r? site na ihe at? g?, mgbe ah? kewaa akara ?h?r? ma h? ka njirimara si emet?ta mkpebi.',
-    'fc.title': 'Ihe ?ma aka itinye nsogbu',
-    'fc.intro': 'G?? ? b?la ?r? nsogbu, h?r? nzaghachi kachas? nchebe, mgbe ah? lelee akara, ziri ezi, na usoro.'
+    'nav.load-schedule': 'Ndepụta ibu', 'nav.motor-design': 'Nhazi mee motor',
+    'nav.protection-coordination': 'Nhazi nchedo', 'nav.compliance': 'Nhazi & itinye iwu',
+    'nav.arc-flash': 'Oku arc & nchebe', 'nav.single-line': 'Onye nru otu ahi ri',
+    'nav.renewables': 'Nlo ru mmụọ ike ohu ru', 'nav.energy-drives': 'Ike & mee',
+    'nav.signal-model': 'Mkpisi anya nko wa', 'nav.fault-challenge': 'Ihe ima aka nsogbu',
+    'nav.lessons': 'Ihe imuta', 'nav.learning-paths': 'Uzo imuta',
+    'nav.components': 'Nho ru ngwa', 'nav.boq': 'Akwukwo ugwo',
+    'nav.circuit-builder': 'Onye nru circuit', 'nav.plc-lab': 'PLC Ladder Logic',
+    'nav.troubleshooting': 'Ido nsogbu', 'nav.station-diagnostics': 'Ncho pu station',
+    'nav.electronics-lab': 'Nlo ru elektroniks', 'nav.fault-diagnosis': 'Imata nsogbu AI',
+    'nav.library': 'Akwukwo data', 'nav.review': 'Nlele onye nkuzi', 'nav.profile': 'Profai lu offline',
+    'nav.backup-supply': 'Transformer & UPS',
+    'sm.title': 'Mkpisi iko akara nko wa',
+    'sm.intro': 'Zuo ihe nlo ru site na ihe atu gi, mgbe ahu kewaa akara ohu ru ma hu ka njirimara si emeta mkpebi.',
+    'fc.title': 'Ihe ima aka itinye nsogbu',
+    'fc.intro': 'Guo o bula oru nsogbu, ho ro nzaghachi kachasị nchebe, mgbe ahu lelee akara, ziri ezi, na usoro.',
+    'bs.intro': 'Tun transformer na ibu nkesa na UPS na ndu batri.'
   }
 };
 
@@ -1031,6 +1040,11 @@ function applyLanguage(lang) {
   const active = document.querySelector('.nav-item.active');
   const title = $('#module-title');
   if (title && active) title.textContent = t('nav.' + active.dataset.module);
+  document.querySelectorAll('.module[id^="module-"]').forEach(section => {
+    const moduleId = section.id.replace(/^module-/, '');
+    const heading = section.querySelector('.section-heading h2, .section-heading > div > h2');
+    if (heading && i18nMessages.en['nav.' + moduleId]) heading.textContent = t('nav.' + moduleId);
+  });
   const sel = $('#lang-select');
   if (sel) sel.value = currentLang;
 }

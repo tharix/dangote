@@ -1135,3 +1135,31 @@ function resetFaultChallenge() {
   faultChallengeResult = null;
   renderFaultChallenge();
 }
+
+function handleTransformerSubmit(event) {
+  event?.preventDefault?.();
+  const result = DangoteAcademyCore.calculateTransformerSizing({
+    loadKva: $('#tx-kva').value,
+    growth: Number($('#tx-growth').value) / 100,
+    ambientC: $('#tx-ambient').value,
+    altitudeM: $('#tx-altitude').value,
+    harmonicFactor: $('#tx-harmonic').value
+  });
+  const heading = result.valid ? 'Recommended rating' : 'Review inputs';
+  $('#transformer-result').innerHTML = `<p class="eyebrow">Result</p><h3>${heading}</h3><p>${escapeHtml(result.message)}</p>`;
+}
+
+function handleUpsSubmit(event) {
+  event?.preventDefault?.();
+  const result = DangoteAcademyCore.calculateUpsSizing({
+    loadW: $('#ups-watts').value,
+    pf: $('#ups-pf').value,
+    efficiency: $('#ups-eff').value,
+    autonomyMinutes: $('#ups-autonomy').value,
+    batteryVoltage: $('#ups-battery-v').value,
+    batteryAh: $('#ups-battery-ah').value,
+    depthOfDischarge: $('#ups-dod').value
+  });
+  const heading = result.valid ? 'Recommended rating' : 'Review inputs';
+  $('#ups-result').innerHTML = `<p class="eyebrow">Result</p><h3>${heading}</h3><p>${escapeHtml(result.message)}</p>`;
+}

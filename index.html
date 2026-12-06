@@ -44,6 +44,7 @@
         <button class="nav-item" data-module="single-line"><i class="fa-solid fa-diagram-project"></i><span>Single-Line Builder</span></button>
         <button class="nav-item" data-module="renewables"><i class="fa-solid fa-solar-panel"></i><span>Renewables Lab</span></button>
         <button class="nav-item" data-module="energy-drives"><i class="fa-solid fa-bolt"></i><span>Energy &amp; Drives</span></button>
+        <button class="nav-item" data-module="backup-supply"><i class="fa-solid fa-plug-circle-bolt"></i><span>Transformer &amp; UPS</span></button>
         <button class="nav-item" data-module="installation"><i class="fa-solid fa-helmet-safety"></i><span>Installation Planner</span></button>
         <button class="nav-item" data-module="components"><i class="fa-solid fa-microchip"></i><span>Component Selector</span></button>
         <button class="nav-item" data-module="boq"><i class="fa-solid fa-file-invoice-dollar"></i><span>BOQ Generator</span></button>
@@ -717,6 +718,42 @@
           </article>
           <article class="panel data-safety-panel"><div class="panel-heading"><div><p class="eyebrow">Offline data safety</p><h3>Back up this device</h3></div></div><p class="muted">A backup includes your local projects, profile, BOQ, diagrams, and learning progress. Keep the file private and store it somewhere safe.</p><div class="button-row"><button class="secondary-button" id="export-workspace-backup"><i class="fa-solid fa-download"></i> Export full backup</button><button class="secondary-button" id="import-workspace-backup"><i class="fa-solid fa-upload"></i> Restore backup</button><input id="workspace-backup-file" type="file" accept="application/json,.json" hidden></div></article>
           <article class="panel admin-management" id="admin-management" data-role="administrator"><div class="panel-heading"><div><p class="eyebrow">Administration</p><h3>Local profile and project management</h3></div></div></article>
+        </section>
+        <section class="module" id="module-backup-supply">
+          <div class="section-heading"><div><p class="eyebrow accent">Supply &amp; backup</p><h2>Transformer &amp; UPS sizing</h2><p class="muted" data-i18n="bs.intro">Size a distribution transformer with ambient, altitude, harmonic and growth factors, and a UPS with battery autonomy.</p></div><span class="demo-note">Illustrative — verify per IEC 60076 / manufacturer data</span></div>
+          <aside class="learning-safety"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>Simplified teaching estimates. Real selections must follow the applicable standard, the actual load profile, and manufacturer derating data by a qualified person.</p></aside>
+          <div class="feature-grid">
+            <article class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">Distribution</p><h3>Transformer sizing</h3></div></div>
+              <form class="learning-form" id="transformer-form">
+                <div class="learning-form-grid">
+                  <label for="tx-kva">Load (kVA)<input id="tx-kva" type="number" min="0.1" step="0.1" value="100" required></label>
+                  <label for="tx-growth">Future growth (%)<input id="tx-growth" type="number" min="0" step="1" value="25" required></label>
+                  <label for="tx-ambient">Ambient (°C)<input id="tx-ambient" type="number" min="0" step="1" value="30" required></label>
+                  <label for="tx-altitude">Altitude (m)<input id="tx-altitude" type="number" min="0" step="1" value="1000" required></label>
+                  <label for="tx-harmonic">Harmonic factor (≥1)<input id="tx-harmonic" type="number" min="1" step="0.01" value="1" required></label>
+                </div>
+                <button class="primary-button" type="submit">Size the transformer</button>
+              </form>
+              <article class="learning-result" id="transformer-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Enter the load and factors to size the transformer.</p></article>
+            </article>
+            <article class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">Backup</p><h3>UPS &amp; battery sizing</h3></div></div>
+              <form class="learning-form" id="ups-form">
+                <div class="learning-form-grid">
+                  <label for="ups-watts">Load (W)<input id="ups-watts" type="number" min="1" step="1" value="1000" required></label>
+                  <label for="ups-pf">Power factor<input id="ups-pf" type="number" min="0.1" max="1" step="0.01" value="0.9" required></label>
+                  <label for="ups-eff">Efficiency<input id="ups-eff" type="number" min="0.1" max="1" step="0.01" value="0.9" required></label>
+                  <label for="ups-autonomy">Autonomy (min)<input id="ups-autonomy" type="number" min="1" step="1" value="10" required></label>
+                  <label for="ups-battery-v">Battery bank (V)<input id="ups-battery-v" type="number" min="1" step="1" value="48" required></label>
+                  <label for="ups-battery-ah">Battery Ah each<input id="ups-battery-ah" type="number" min="1" step="1" value="100" required></label>
+                  <label for="ups-dod">Depth of discharge<input id="ups-dod" type="number" min="0.1" max="1" step="0.01" value="0.8" required></label>
+                </div>
+                <button class="primary-button" type="submit">Size the UPS</button>
+              </form>
+              <article class="learning-result" id="ups-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Enter the load and battery data to size the UPS.</p></article>
+            </article>
+          </div>
         </section>
         <section class="module" id="module-signal-model">
           <div class="section-heading"><div><p class="eyebrow accent">On-device machine learning</p><h2 data-i18n="sm.title">Explainable signal model</h2><p class="muted" data-i18n="sm.intro">Train a transparent nearest-centroid classifier from your own labelled examples, then classify a new signal and see which engineered features drove the decision.</p></div><span class="demo-note">Runs fully offline</span></div>

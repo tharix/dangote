@@ -10,7 +10,7 @@ const TOTAL_BUDGET_KB = 1200;
 const FILE_BUDGETS_KB = {
   'script.min.js': 280,
   'styles.min.css': 75,
-  'core.min.js': 26
+  'core.min.js': 28
 };
 
 const kb = bytes => bytes / 1024;
