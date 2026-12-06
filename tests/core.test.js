@@ -10,7 +10,10 @@ const {
   calculateEvCharging, calculateGenset,
   scheduleReview, assessArcFlashRisk,
   engineerSignalFeatures, trainCentroidModel, classifySignal, evaluateChallenge,
-  calculateTransformerSizing, calculateUpsSizing
+  calculateTransformerSizing, calculateUpsSizing,
+  fitLinearRegression, predictLinear,
+  trainSoftmaxClassifier, predictSoftmax,
+  fitGaussianModel, anomalyScore
 } = require('../core.js');
 
 test('selects a derated cable for a single-phase load', () => {
@@ -546,4 +549,45 @@ test('sizes a UPS and battery bank for autonomy', () => {
   assert.equal(result.requiredBatteryAh, 4.8);
   assert.equal(result.strings, 1);
   assert.equal(calculateUpsSizing({ loadW: 1000, pf: 0 }).valid, false);
+});
+
+test('fits a linear regression and forecasts with R²', () => {
+  const model = fitLinearRegression([[1, 2], [2, 4], [3, 6]]);
+  assert.equal(model.valid, true);
+  assert.equal(model.slope, 2);
+  assert.equal(model.intercept, 0);
+  assert.equal(model.r2, 1);
+  assert.equal(predictLinear(model, 4).y, 8);
+  assert.equal(fitLinearRegression([[1, 2]]).valid, false);
+  assert.equal(fitLinearRegression([[1, 1], [1, 2]]).valid, false);
+});
+
+test('trains a softmax classifier by gradient descent and explains predictions', () => {
+  const X = [[0, 0], [0.1, 0.1], [5, 5], [5.1, 5.1]];
+  const y = [0, 0, 1, 1];
+  const model = trainSoftmaxClassifier(X, y, { epochs: 500, lr: 0.1 });
+  assert.equal(model.valid, true);
+  assert.equal(model.classes, 2);
+  const low = predictSoftmax(model, [0, 0]);
+  assert.equal(low.predicted, 0);
+  const high = predictSoftmax(model, [5, 5]);
+  assert.equal(high.predicted, 1);
+  const sum = low.probabilities.reduce((total, p) => total + p, 0);
+  assert.ok(Math.abs(sum - 1) < 1e-6);
+  assert.equal(low.contributions.length, 2);
+  assert.equal(predictSoftmax(model, [1]).valid, false);
+  assert.equal(trainSoftmaxClassifier([[0, 0]], [0]).valid, false);
+});
+
+test('fits a Gaussian model and flags anomalies with feature drivers', () => {
+  const model = fitGaussianModel([[0, 0], [0.1, 0.1], [0, 0.1], [0.1, 0]]);
+  assert.equal(model.valid, true);
+  const normal = anomalyScore(model, [0, 0]);
+  assert.equal(normal.anomaly, false);
+  const outlier = anomalyScore(model, [100, 100]);
+  assert.equal(outlier.anomaly, true);
+  assert.ok(outlier.score > normal.score);
+  assert.equal(outlier.contributions.length, 2);
+  assert.equal(fitGaussianModel([[0, 0]]).valid, false);
+  assert.equal(anomalyScore(model, [1]).valid, false);
 });

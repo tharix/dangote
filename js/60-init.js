@@ -585,6 +585,10 @@ function initialise() {
   $('#genset-form').addEventListener('submit', handleGensetSubmit);
   $('#transformer-form').addEventListener('submit', handleTransformerSubmit);
   $('#ups-form').addEventListener('submit', handleUpsSubmit);
+  $('#ai-load-demo').addEventListener('click', loadAiDemoData);
+  $('#ai-forecast-form').addEventListener('submit', handleForecastSubmit);
+  $('#ai-clf-form').addEventListener('submit', handleClassifierSubmit);
+  $('#ai-anom-form').addEventListener('submit', handleAnomalySubmit);
   $('#arcflash-form').addEventListener('submit', handleArcFlashSubmit);
   $('#lesson-results').addEventListener('click', event => {
     const speak = event.target.closest('[data-speak]');

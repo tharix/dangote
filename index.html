@@ -57,6 +57,7 @@
         <button class="nav-item" data-module="station-diagnostics"><i class="fa-solid fa-industry"></i><span>Power Station Lab</span></button>
         <button class="nav-item" data-module="electronics-lab"><i class="fa-solid fa-microchip"></i><span>Electronics Lab</span></button>
         <button class="nav-item" data-module="fault-diagnosis"><i class="fa-solid fa-microchip"></i><span>Fault Diagnosis AI</span></button>
+        <button class="nav-item" data-module="ai-lab"><i class="fa-solid fa-brain"></i><span>AI &amp; ML Lab</span></button>
         <button class="nav-item" data-module="signal-model"><i class="fa-solid fa-wave-square"></i><span>Explainable Model</span></button>
         <button class="nav-item" data-module="fault-challenge"><i class="fa-solid fa-bug"></i><span>Fault Challenge</span></button>
         <button class="nav-item" data-module="lessons"><i class="fa-solid fa-graduation-cap"></i><span>Lessons</span></button>
@@ -752,6 +753,40 @@
                 <button class="primary-button" type="submit" data-i18n="btn.sizeUps">Size the UPS</button>
               </form>
               <article class="learning-result" id="ups-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Enter the load and battery data to size the UPS.</p></article>
+            </article>
+          </div>
+        </section>
+        <section class="module" id="module-ai-lab">
+          <div class="section-heading"><div><p class="eyebrow accent">Applied machine learning</p><h2>Advanced AI &amp; ML lab</h2><p class="muted">Three transparent, on-device models you train from your own data: linear-regression load forecasting, a softmax (logistic) fault classifier with per-feature explanations, and a Gaussian anomaly detector.</p></div><span class="demo-note">Runs offline · no invented data</span></div>
+          <aside class="learning-safety"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><p>These are real, small models trained in your browser on the data you supply (or the clearly-synthetic demo set). They are teaching aids — a prediction or anomaly score is not a measurement, compliance result, or fault confirmation.</p></aside>
+          <div class="button-row"><button class="secondary-button" id="ai-load-demo" type="button"><i class="fa-solid fa-database"></i> Load demo data</button></div>
+          <div class="feature-grid">
+            <article class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">Regression</p><h3>Load forecasting</h3></div></div>
+              <form class="learning-form" id="ai-forecast-form">
+                <label for="ai-forecast-data">History as x,y pairs (one per line)<textarea id="ai-forecast-data" rows="3" placeholder="1, 120&#10;2, 150&#10;3, 190" required></textarea></label>
+                <label for="ai-forecast-x">Forecast at x<input id="ai-forecast-x" type="number" step="any" value="4" required></label>
+                <button class="primary-button" type="submit">Forecast</button>
+              </form>
+              <article class="learning-result" id="ai-forecast-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Enter history and an x to forecast.</p></article>
+            </article>
+            <article class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">Classification</p><h3>Softmax fault classifier</h3></div></div>
+              <form class="learning-form" id="ai-clf-form">
+                <label for="ai-clf-data">Labelled rows: label: f1, f2 (one per line)<textarea id="ai-clf-data" rows="3" placeholder="0: 0, 0&#10;1: 5, 5" required></textarea></label>
+                <label for="ai-clf-query">Query feature vector (f1, f2)<input id="ai-clf-query" type="text" value="0, 0" required></label>
+                <button class="primary-button" type="submit">Train &amp; predict</button>
+              </form>
+              <article class="learning-result" id="ai-clf-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Add labelled rows and a query.</p></article>
+            </article>
+            <article class="panel">
+              <div class="panel-heading"><div><p class="eyebrow">Anomaly detection</p><h3>Gaussian anomaly score</h3></div></div>
+              <form class="learning-form" id="ai-anom-form">
+                <label for="ai-anom-train">Normal rows: f1, f2 (one per line)<textarea id="ai-anom-train" rows="3" placeholder="0, 0&#10;0.1, 0.1" required></textarea></label>
+                <label for="ai-anom-query">Query feature vector (f1, f2)<input id="ai-anom-query" type="text" value="0, 0" required></label>
+                <button class="primary-button" type="submit">Score</button>
+              </form>
+              <article class="learning-result" id="ai-anom-result" role="status" aria-live="polite"><p class="eyebrow">Result</p><p>Add normal rows and a query.</p></article>
             </article>
           </div>
         </section>
