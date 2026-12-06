@@ -9,10 +9,17 @@ Thumbs.db
 node_modules/
 coverage/
 dist/
+_site/
+playwright-report/
+test-results/
 *.log
+__pycache__/
+*.py[cod]
+ml-service/data/
 
 # Local browser state
 .local-storage/
+.history/
 .env
 .env.*
 !.env.example
