@@ -1,4 +1,4 @@
-const CACHE = 'de-academy-v4';
+const CACHE = 'de-academy-v5';
 const PRECACHE = [
   '.', 'index.html', 'core.js', 'styles.css', 'manifest.json', 'supabase-config.js',
   'js/00-state-data.js', 'js/10-helpers-modules.js', 'js/20-calculations.js',

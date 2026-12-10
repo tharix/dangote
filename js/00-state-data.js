@@ -952,12 +952,24 @@ const i18nMessages = {
     'nav.profile': 'Profile', 'nav.library': 'Datasheet Library',
     'nav.backup-supply': 'Transformer & UPS',
     'nav.ai-lab': 'AI & ML Lab',
+    'nav.training': 'Assessments & Drills',
     'sm.title': 'Explainable signal model',
     'sm.intro': 'Train a transparent nearest-centroid classifier from your own labelled examples, then classify a new signal and see which engineered features drove the decision.',
     'fc.title': 'Fault-injection challenge',
     'fc.intro': 'Read each injected-fault scenario, choose the safest evidence-led response, then check your score, accuracy, and streak.',
     'bs.intro': 'Size a distribution transformer with ambient, altitude, harmonic and growth factors, and a UPS with battery autonomy.',
-    'btn.demo': 'Demo dataset', 'btn.clear': 'Clear', 'btn.addExample': 'Add example', 'btn.train': 'Train model', 'btn.classify': 'Classify', 'btn.check': 'Check answers', 'btn.reset': 'Reset', 'btn.sizeTx': 'Size the transformer', 'btn.sizeUps': 'Size the UPS'.replace(/^/, '')
+    'btn.demo': 'Demo dataset', 'btn.clear': 'Clear', 'btn.addExample': 'Add example', 'btn.train': 'Train model', 'btn.classify': 'Classify', 'btn.check': 'Check answers', 'btn.reset': 'Reset', 'btn.sizeTx': 'Size the transformer', 'btn.sizeUps': 'Size the UPS'.replace(/^/, ''),
+    'btn.shareLink': 'Share link', 'btn.importCsv': 'Import CSV', 'btn.csvTemplate': 'CSV template',
+    'tr.eyebrow': 'Training modes', 'tr.assessEyebrow': 'Timed assessment',
+    'tr.intro': 'Timed knowledge checks and hands-on fault-finding in the circuit builder. Scores and progress stay on this device.',
+    'tr.assessTitle': 'Knowledge check', 'tr.startAssessment': 'Start assessment', 'tr.submitAssessment': 'Submit answers',
+    'tr.assessHint': '10 questions, 10 minutes. Time remaining:', 'tr.assessHint2': 'Unanswered questions count as incorrect when time expires.',
+    'tr.historyTitle': 'Attempt history',
+    'tr.drillsEyebrow': 'Fault-finding drills', 'tr.drillsTitle': 'Diagnose the injected fault', 'tr.completed': 'Completed',
+    'tr.drillsIntro': 'Each drill loads a circuit in the Circuit Builder with a hidden fault. Run the simulation, read the virtual meter, then record your diagnosis.',
+    'rq.eyebrow': 'Spaced repetition', 'rq.title': "Today's review queue",
+    'ph.eyebrow': 'Field evidence', 'ph.projectTitle': 'Project photos', 'ph.diagTitle': 'Diagnosis photos', 'ph.addPhoto': 'Add photo',
+    'ph.empty': 'No photos attached yet. Photos are compressed and stored only on this device.'
   },
   ha: {
     'label.workspace': 'Wurin aiki', 'label.tools': "Kayan injiniya",
@@ -981,7 +993,19 @@ const i18nMessages = {
     'nav.backup-supply': 'Transformer & UPS',
     'nav.ai-lab': 'AI & ML Lab',
     'bs.intro': 'Yi girman transformer da abubuwan da ke shafar sa, da kuma UPS da isasshen batir.',
-    'btn.demo': 'Shafin bayani', 'btn.clear': 'Share', 'btn.addExample': 'Kara misali', 'btn.train': 'Horar da samfuri', 'btn.classify': 'Rarraba', 'btn.check': 'Duba amsa', 'btn.reset': 'Sake', 'btn.sizeTx': 'Yi girman transformer', 'btn.sizeUps': 'Yi girman UPS'
+    'btn.demo': 'Shafin bayani', 'btn.clear': 'Share', 'btn.addExample': 'Kara misali', 'btn.train': 'Horar da samfuri', 'btn.classify': 'Rarraba', 'btn.check': 'Duba amsa', 'btn.reset': 'Sake', 'btn.sizeTx': 'Yi girman transformer', 'btn.sizeUps': 'Yi girman UPS',
+    'nav.training': 'Gwaji da atisaye',
+    'btn.shareLink': 'Raba hanyar haɗi', 'btn.importCsv': 'Shigo da CSV', 'btn.csvTemplate': 'Samfurin CSV',
+    'tr.eyebrow': 'Hanyoyin horo', 'tr.assessEyebrow': 'Gwaji mai lokaci',
+    'tr.intro': 'Gwaje-gwaje masu lokaci da neman matsala a hannu a cikin mai gina zobe. Maki da ci gaba suna zama a wannan naura.',
+    'tr.assessTitle': 'Binciken ilimi', 'tr.startAssessment': 'Fara gwaji', 'tr.submitAssessment': 'Mika amsoshi',
+    'tr.assessHint': 'Tambayoyi 10, minti 10. Lokacin da ya rage:', 'tr.assessHint2': 'Tambayoyin da ba a amsa ba ana kirga su a matsayin ba daidai ba lokacin da lokaci ya kare.',
+    'tr.historyTitle': 'Tarihin kokari',
+    'tr.drillsEyebrow': 'Atisayen neman matsala', 'tr.drillsTitle': 'Gano matsalar da aka saka', 'tr.completed': 'An kammala',
+    'tr.drillsIntro': 'Kowane atisaye yana lodar zobe a cikin mai gina zobe da matsala a ɓoye. Gudanar da kwaikwayo, karanta mita, sannan a rubuta ganewar ku.',
+    'rq.eyebrow': 'Sake maimaitawa a lokaci', 'rq.title': 'Jerin sake dubawa na yau',
+    'ph.eyebrow': 'Shaidar filin aiki', 'ph.projectTitle': 'Hotunan aikin', 'ph.diagTitle': 'Hotunan ganewar matsala', 'ph.addPhoto': 'Kara hoto',
+    'ph.empty': 'Ba hotuna tukuna. Ana matse hotuna kuma suna zama a wannan naura kawai.'
   },
   yo: {
     'label.workspace': 'Opo ise', 'label.tools': 'Ohun egun',
@@ -1005,7 +1029,19 @@ const i18nMessages = {
     'fc.title': 'Ogun fifun esubi',
     'fc.intro': 'Ka ka si akono esubi kokan, yan aaboju ti o ni aabo julo, lehinna sayewo akongi, ominira, ati asan.',
     'bs.intro': 'Tun transformer nipin eko agbegbe ati UPS pelu agbara batiri to to.',
-    'btn.demo': 'Apeere data', 'btn.clear': 'Pa', 'btn.addExample': 'Fi apeere', 'btn.train': 'Ko ere', 'btn.classify': 'Se asiwere', 'btn.check': 'Sayewo esi', 'btn.reset': 'Tun', 'btn.sizeTx': 'Tun transformer', 'btn.sizeUps': 'Tun UPS'
+    'btn.demo': 'Apeere data', 'btn.clear': 'Pa', 'btn.addExample': 'Fi apeere', 'btn.train': 'Ko ere', 'btn.classify': 'Se asiwere', 'btn.check': 'Sayewo esi', 'btn.reset': 'Tun', 'btn.sizeTx': 'Tun transformer', 'btn.sizeUps': 'Tun UPS',
+    'nav.training': 'Igbeyewo & ere ada',
+    'btn.shareLink': 'Pin asopo', 'btn.importCsv': 'Gbe CSV wole', 'btn.csvTemplate': 'Apeere CSV',
+    'tr.eyebrow': 'Awon ona ikoni', 'tr.assessEyebrow': 'Idanwo akoko',
+    'tr.intro': 'Awon idanwo akoko ati wiwa esubi lowo ninu olupin ehin. Awon ami ati ilosiwaju wa lori ero yi.',
+    'tr.assessTitle': 'Igbeyewo imo', 'tr.startAssessment': 'Bere idanwo', 'tr.submitAssessment': 'Fi awon esi ranse',
+    'tr.assessHint': 'Awon ibeere 10, iseku 10. Akoko ti o ku:', 'tr.assessHint2': 'Awon ibeere ti ko ni idahun ni a ka bi eyi ti ko to nigbati akoko ba pari.',
+    'tr.historyTitle': 'Itan igbiyanju',
+    'tr.drillsEyebrow': 'Ere wiwa esubi', 'tr.drillsTitle': 'Se ayewoda esubi ti a fi sinu', 'tr.completed': 'Ti pari',
+    'tr.drillsIntro': 'Ada kookan n gbe ehin sinu olupin ehin pelu esubi ti o pamọ. Sa ere, ka meta, lehinna ko ayewoda re sile.',
+    'rq.eyebrow': 'Atunse ni akoko', 'rq.title': 'Atokajo atunse oni',
+    'ph.eyebrow': 'Eri ise aaye', 'ph.projectTitle': 'Awon foto ise', 'ph.diagTitle': 'Awon foto ayewoda', 'ph.addPhoto': 'Fi foto kun',
+    'ph.empty': 'Ko si foto sibesibe. Awon foto wa lori ero yi nikan.'
   },
   ig: {
     'label.workspace': 'Ebe oru', 'label.tools': 'Ngwa injinia',
@@ -1029,7 +1065,19 @@ const i18nMessages = {
     'fc.title': 'Ihe ima aka itinye nsogbu',
     'fc.intro': 'Guo o bula oru nsogbu, ho ro nzaghachi kachasị nchebe, mgbe ahu lelee akara, ziri ezi, na usoro.',
     'bs.intro': 'Tun transformer na ibu nkesa na UPS na ndu batri.',
-    'btn.demo': 'Ihe atu data', 'btn.clear': 'Hichapu', 'btn.addExample': 'Tinye ihe atu', 'btn.train': 'Zuo ihe nlo ru', 'btn.classify': 'Kewaa', 'btn.check': 'Lelee nzaghachi', 'btn.reset': 'Teta', 'btn.sizeTx': 'Tun transformer', 'btn.sizeUps': 'Tun UPS'
+    'btn.demo': 'Ihe atu data', 'btn.clear': 'Hichapu', 'btn.addExample': 'Tinye ihe atu', 'btn.train': 'Zuo ihe nlo ru', 'btn.classify': 'Kewaa', 'btn.check': 'Lelee nzaghachi', 'btn.reset': 'Teta', 'btn.sizeTx': 'Tun transformer', 'btn.sizeUps': 'Tun UPS',
+    'nav.training': 'Nyochaa & ime',
+    'btn.shareLink': 'Kekọrịta njikọ', 'btn.importCsv': 'Webata CSV', 'btn.csvTemplate': 'Ihe atu CSV',
+    'tr.eyebrow': 'Uzo imuta', 'tr.assessEyebrow': 'Nyochaa oge',
+    'tr.intro': "Nyochaa nwere oge na ichota nsogbu n'aka na onye nru circuit. Akara na omume na-anọgide na ngwa a.",
+    'tr.assessTitle': 'Nyochaa ihe omuma', 'tr.startAssessment': 'Bido nyochaa', 'tr.submitAssessment': 'Zitere aziza',
+    'tr.assessHint': 'Ajuju 10, nkeji 10. Oge fọduru:', 'tr.assessHint2': 'Ajuju ndị a zaleeghi ka ewe were dị ka ezighi ezi mgbe oge agwụ.',
+    'tr.historyTitle': 'Akuko mbo',
+    'tr.drillsEyebrow': 'Ime ịchọta nsogbu', 'tr.drillsTitle': 'Chọpụta nsogbu etinyere', 'tr.completed': 'Emechara',
+    'tr.drillsIntro': "Ime ọbula na-ebu circuit n'ime onye nru circuit na nsogbu zoro ezo. Gbaa omume ahụ, gụọ mita, mgbe ahụ dee nchoputa gi.",
+    'rq.eyebrow': 'Nlegharị anya oge', 'rq.title': 'Ndepụta nlegharị nke taa',
+    'ph.eyebrow': 'Ihe akaebe ubi oru', 'ph.projectTitle': 'Foto oru ngo', 'ph.diagTitle': 'Foto nchoputa', 'ph.addPhoto': 'Tinye foto',
+    'ph.empty': 'Foto adighi ka. A na-echikota foto ma ha na-anọ na ngwa a.'
   }
 };
 

@@ -670,7 +670,7 @@ test('service worker precaches every js part and bumps the cache version', async
   const response = await page.request.get('/sw.js');
   expect(response.ok()).toBe(true);
   const sw = await response.text();
-  expect(sw).toContain('de-academy-v4');
+  expect(sw).toContain('de-academy-v5');
   expect(sw).toContain('js/60-init.js');
   expect(sw).toContain('js/55-features.js');
   expect(sw).toContain('js/20-calculations.js');
@@ -706,6 +706,23 @@ test('new module buttons are translated by the language selector', async ({ page
   await expect(page.locator('#transformer-form button[type="submit"]')).toHaveText('Yi girman transformer');
   await page.selectOption('#lang-select', 'en');
   await expect(page.locator('#transformer-form button[type="submit"]')).toHaveText('Size the transformer');
+});
+
+test('training module is translated by the language selector', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  const navLabel = page.locator('.nav-item[data-module="training"] span');
+  await expect(navLabel).toHaveText('Assessments & Drills');
+  await page.selectOption('#lang-select', 'ha');
+  await expect(navLabel).toHaveText('Gwaji da atisaye');
+  await expect(page.locator('[data-i18n="rq.title"]')).toHaveText('Jerin sake dubawa na yau');
+  await page.locator('.nav-item[data-module="training"]').click();
+  await expect(page.locator('#module-training .section-heading h2')).toHaveText('Gwaji da atisaye');
+  await expect(page.locator('#assessment-start')).toContainText('Fara gwaji');
+  await page.selectOption('#lang-select', 'en');
+  await expect(navLabel).toHaveText('Assessments & Drills');
+  expect(errors).toEqual([]);
 });
 
 test('advanced AI lab trains and runs forecast, softmax classifier and anomaly models', async ({ page }) => {
