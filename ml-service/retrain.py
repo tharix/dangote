@@ -293,6 +293,55 @@ def load_field_dataset(path):
     return feature_rows, np.array(labels, dtype=np.int64), np.array(groups), meta
 
 
+def build_template_payload():
+    def channel_values(channel):
+        rate = SAMPLING_RATES[channel]
+        count = int(SEGMENT_DURATION * rate)
+        t = np.linspace(0, SEGMENT_DURATION, count, endpoint=False)
+        if channel == "current":
+            values = 10 + 2 * np.sin(2 * np.pi * 50 * t)
+        elif channel == "voltage":
+            values = 230 + 5 * np.sin(2 * np.pi * 50 * t)
+        elif channel == "vibration":
+            values = 0.5 * np.sin(2 * np.pi * 25 * t)
+        else:
+            values = np.full(count, 40.0)
+        return [round(float(value), 4) for value in values]
+
+    def recording(machine_id, run_id, label):
+        return {
+            "machine_id": machine_id,
+            "run_id": run_id,
+            "label": label,
+            "sampling_rates": {channel: SAMPLING_RATES[channel] for channel in SENSOR_CHANNELS},
+            "channels": {channel: channel_values(channel) for channel in SENSOR_CHANNELS},
+        }
+
+    return {
+        "recordings": [
+            recording("motor-01", "run-001", "normal"),
+            recording("motor-01", "run-002", "bearing_fault"),
+            recording("motor-02", "run-001", "normal"),
+            recording("motor-02", "run-002", "bearing_fault"),
+            recording("motor-01", "run-003", "normal"),
+            recording("motor-02", "run-003", "bearing_fault"),
+        ]
+    }
+
+
+def summarize_field_dataset(path):
+    _records, y, groups, meta = load_field_dataset(path)
+    train_idx, test_idx = group_train_test_split(np.zeros((len(y), 1)), y, groups, seed=RANDOM_SEED)
+    return {
+        "recordings": meta["recordings"],
+        "windows": meta["windows"],
+        "groups": meta["groups"],
+        "classes": [FAULT_CLASSES[index] for index in meta["classes"]],
+        "train_windows": len(train_idx),
+        "test_windows": len(test_idx),
+    }
+
+
 def group_train_test_split(X, y, groups, seed=RANDOM_SEED, test_size=0.2):
     splitter = GroupShuffleSplit(n_splits=1, test_size=test_size, random_state=seed)
     train_idx, test_idx = next(splitter.split(X, y, groups))
@@ -308,8 +357,22 @@ def group_train_test_split(X, y, groups, seed=RANDOM_SEED, test_size=0.2):
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description="Retrain the fault diagnosis model.")
     parser.add_argument("--data", help="Path to labelled field recordings JSON. Omit to retrain on synthetic data.")
+    parser.add_argument("--check-data", help="Validate a labelled field dataset and print a JSON summary without training.")
+    parser.add_argument("--make-template", metavar="PATH", help="Write a minimal valid recordings.json template with placeholder sine-wave channels to PATH.")
     parser.add_argument("--seed", type=int, default=RANDOM_SEED)
     args = parser.parse_args(argv)
+    if args.make_template:
+        with open(args.make_template, "w", encoding="utf-8") as fh:
+            json.dump(build_template_payload(), fh)
+        print(f"Wrote template to {args.make_template}. Replace every channel array with real recordings, then run --check-data {args.make_template}.")
+        return
+    if args.check_data:
+        try:
+            summary = summarize_field_dataset(args.check_data)
+        except (OSError, ValueError, json.JSONDecodeError) as error:
+            raise SystemExit(f"error: {error}") from error
+        print(json.dumps(summary, indent=2))
+        return
     os.makedirs(MODELS_DIR, exist_ok=True)
     if args.data:
         try:
