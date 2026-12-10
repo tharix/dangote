@@ -25,7 +25,7 @@ Use this checklist before publishing a production change.
 
 - [x] Update the relevant documentation and tests. _(Docs updated: README cloud status + 2026-12-10 standards re-check, this checklist. No test-code change needed — the blank-config offline path was already covered by tests.)_
 - [ ] Obtain the required CODEOWNER review. _(Owner is @tharix; pending the pull request for branch `chore/release-validation-2026-12-10`.)_
-- [ ] Confirm the quality workflow is green.
+- [x] Confirm the quality workflow is green. _(Quality checks run 48507225218 succeeded on this branch, 2026-12-10.)_
 - [ ] Confirm the deployment workflow is green.
 - [ ] If cloud features are enabled, apply and verify the Supabase schema/RLS on a test project first. _(Cloud currently disabled: configured project host is NXDOMAIN as of 2026-12-10 and no Supabase credentials are available here to restore it. Schema audit: RLS enabled on all 5 tables, 13 policies defined in `supabase/schema.sql`.)_
 - [ ] Merge only after the pull request checks pass.
