@@ -670,8 +670,9 @@ test('service worker precaches every js part and bumps the cache version', async
   const response = await page.request.get('/sw.js');
   expect(response.ok()).toBe(true);
   const sw = await response.text();
-  expect(sw).toContain('de-academy-v3');
+  expect(sw).toContain('de-academy-v4');
   expect(sw).toContain('js/60-init.js');
+  expect(sw).toContain('js/55-features.js');
   expect(sw).toContain('js/20-calculations.js');
   expect(sw).toContain('assets/vendor/jspdf/jspdf.umd.min.js');
   expect(sw).toContain('assets/vendor/jspdf/jspdf.plugin.autotable.min.js');
@@ -747,5 +748,97 @@ test('AI lab evaluates a classifier and shows accuracy, per-class report and con
   await page.locator('#ai-eval-run').click();
   await expect(page.locator('#ai-eval-result')).toContainText('Accuracy');
   await expect(page.locator('#ai-eval-result table')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test('daily review queue lists due items on the dashboard', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('#dashboard-review-queue')).toContainText('Not started');
+  await expect(page.locator('#dashboard-review-queue [data-review-go]').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('timed assessment scores answers and saves attempt history', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="training"]').click();
+  await expect(page.locator('#module-training')).toBeVisible();
+  await page.locator('#assessment-start').click();
+  await expect(page.locator('#assessment-questions .assessment-question')).toHaveCount(10);
+  await page.locator('#assessment-questions input[name="aq-0"]').first().check();
+  await page.locator('#assessment-submit').click();
+  await expect(page.locator('#assessment-result')).toContainText('Score:');
+  await expect(page.locator('#assessment-questions .assessment-question.correct, #assessment-questions .assessment-question.incorrect')).toHaveCount(10);
+  await expect(page.locator('#assessment-history')).toContainText('Attempts: 1');
+  expect(errors).toEqual([]);
+});
+
+test('fault drill loads a circuit with the fault injected and accepts the correct diagnosis', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="training"]').click();
+  await page.locator('[data-drill-start="drill-open-lamp"]').click();
+  await expect(page.locator('#module-circuit-builder')).toBeVisible();
+  await expect(page.locator('#circuit-fault')).toHaveValue('open');
+  await expect(page.locator('.circuit-component')).toHaveCount(3);
+  await page.locator('#simulate-circuit').click();
+  await expect(page.locator('#sim-status')).toContainText('open circuit');
+  await page.locator('#simulate-circuit').click();
+  await expect(page.locator('#sim-v')).toHaveText('0');
+  await page.locator('.nav-item[data-module="training"]').click();
+  await expect(page.locator('#drill-detail')).toBeVisible();
+  await page.locator('#drill-answer').selectOption('open');
+  await page.locator('#drill-check').click();
+  await expect(page.locator('#drill-feedback')).toContainText('Correct.');
+  await expect(page.locator('#drill-score')).toHaveText('1');
+  expect(errors).toEqual([]);
+});
+
+test('load schedule CSV import adds schedule rows', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="load-schedule"]').click();
+  const csv = 'Circuit,Load (kW),Qty,Power factor,Diversity,Phase\nImported lab bench,2.5,2,0.9,0.85,Phase B\n';
+  await page.locator('#schedule-csv-file').setInputFiles({ name: 'loads.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  const names = await page.locator('#schedule-body .schedule-name').evaluateAll(elements => elements.map(element => element.value));
+  expect(names).toEqual(['Lighting circuit', 'Socket outlets', 'Small motor', 'Imported lab bench']);
+  await expect(page.locator('#schedule-connected')).not.toHaveText('0.00 kW');
+  expect(errors).toEqual([]);
+});
+
+test('share link loads a project from the URL', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  const sharedPath = await page.evaluate(() => {
+    const encoded = window.DangoteAcademyCore.encodeProjectBundle({
+      name: 'Shared Link Project',
+      rows: [{ description: 'Shared cable', category: 'Cabling', quantity: 1, unit: 'Roll', price: 100 }],
+      circuit: { version: 2, components: [], connections: [] }
+    });
+    return `/?project=${encoded}`;
+  });
+  await page.goto(sharedPath);
+  await page.locator('.nav-item[data-module="boq"]').click();
+  await expect(page.locator('#project-list')).toHaveValue('Shared Link Project');
+  await expect(page.locator('#boq-body')).toContainText('Shared cable');
+  expect(errors).toEqual([]);
+});
+
+test('project photo attaches as a compressed thumbnail and can be removed', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.locator('.nav-item[data-module="boq"]').click();
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64');
+  await page.locator('#project-photo-file').setInputFiles({ name: 'site-photo.png', mimeType: 'image/png', buffer: png });
+  await expect(page.locator('#project-photos .photo-item img')).toHaveCount(1);
+  await page.locator('[data-photo-delete]').first().click();
+  await expect(page.locator('#project-photos .photo-item img')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

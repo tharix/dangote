@@ -25,6 +25,7 @@ const moduleTitles = {
   'fault-diagnosis': 'Early fault detection &amp; diagnosis AI',
   'signal-model': 'On-device explainable model',
   'fault-challenge': 'Fault-injection challenge',
+  training: 'Assessments & fault drills',
   library: 'Datasheet library',
   review: 'Instructor review',
   profile: 'Offline profile'

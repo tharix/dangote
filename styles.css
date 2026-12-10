@@ -1255,3 +1255,17 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
 [data-theme="dark"] .resource-card,
 [data-theme="dark"] .lesson-card,
 [data-theme="dark"] .review-card { background: var(--paper); color: var(--ink); }
+.review-queue-list { display: grid; gap: 4px; }
+.review-queue-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 4px; border-bottom: 1px solid var(--line); }
+.review-queue-item small { display: block; color: var(--muted); font-size: 11px; }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
+.photo-item { margin: 0; }
+.photo-item img { display: block; width: 100%; height: 110px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+.photo-item figcaption { font-size: 12px; margin-top: 4px; overflow-wrap: anywhere; }
+.photo-add { cursor: pointer; }
+.assessment-question { border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; margin: 0 0 14px; }
+.assessment-question legend { font-weight: 700; padding: 0 6px; }
+.assessment-option { display: block; padding: 4px 0; cursor: pointer; }
+.assessment-question.correct { border-color: var(--green); }
+.assessment-question.incorrect { border-color: var(--red); }
+#drill-detail { margin-top: 16px; }
