@@ -1,8 +1,25 @@
 # Change log
 
-## Unreleased — release closeout (2026-12-10)
+## 2026-12-10 — training features (PR #22, merged `3380bc4`, deployed)
 
-Changes on `feature/release-closeout-2026-12-10`, pending pull request and deployment. The currently deployed release is commit `8f5e588` (merge of PR #19, 2026-12-10).
+- New Assessments &amp; Drills module (`js/55-features.js`): timed 10-question/10-minute knowledge check with explanations, auto-submit on timeout and offline score history; five fault-finding drills (open, short, earth leakage, reversed polarity, loose connection) that load a template circuit in the Circuit Builder with the fault injected and score the diagnosis from virtual meter evidence.
+- Dashboard daily review queue: not-started/in-progress lessons and scenarios first, then completed items untouched for 7 days; mark-reviewed snoozes for 7 days (local review log).
+- Project share links: URL-safe base64 `?project=` bundle with a size guard; validated with `validateProjectWorkspace` on load and only replaces a same-name project after confirmation. JSON file export remains for large projects.
+- Load-schedule CSV import (`parseLoadScheduleCsv` in `core.js`): headed or positional rows, quoted fields, `,`/`;`/tab delimiters, range-checked with per-row errors, 200-row cap, downloadable template.
+- Photo attachments on project and fault-diagnosis records: compressed on-device (FileReader data URLs respecting the CSP `img-src`, max 1024px JPEG), stored in IndexedDB, never leaving the device.
+- Service worker `de-academy-v4` precaches `js/55-features.js`; Font Awesome subset regenerated from full 6.5.2 (82 solid icons) for the new icons; size budgets raised to measured levels (script.min 320 KB, core.min 40 KB; dist 980.4/1000 KB).
+- Validation (2026-12-10): node tests 64/64 (9 new for the core helpers), Playwright 37/37 (6 new), ml-service 30/30, `npm run check`/`build`/`check:size` green; Pages deployment verified live (root 200, SW v4).
+
+## 2026-12-10 — toolchain upgrade (PR #21, merged `409bfb5`)
+
+- `@playwright/test` 1.65.0 -> 1.65.2 (esbuild already latest); GitHub Actions Node 20 (EOL) -> 24 LTS in CI and deploy workflows, deploy `setup-node` v7 with npm cache.
+- `ml-service/requirements.txt` pinned to tested ranges with ceilings so CI installs the tested lines.
+- Shipped assets byte-identical, so no service-worker bump for this release.
+- Validation: node 55/55, Playwright 31/31 on the new browser, ml-service 30/30.
+
+## 2026-12-10 — release closeout (PR #20, merged `e0f0f06`, deployed)
+
+Font Awesome subsetting, SW v3 dist precache fix, size-budget guards, cloud schema guard, ml-service field-data retrain path, `/content/status`, and the standards evidence tracker. The section below was written while the work was pending; all of it shipped in PR #20.
 
 - Font Awesome subset to the 79 solid / 3 regular icons actually used (`scripts/subset-fontawesome.py`; re-run after adding icons, requires `fonttools` + `brotli`). Dist size 1194.5 KB -> 944.2 KB of the tightened 1000 KB budget (`scripts/check-size.mjs`); jsPDF remains lazy-loaded.
 - Service worker v3: precache list now matches built filenames in `dist/` (rewritten by `scripts/build.mjs`), jsPDF precached for offline PDF export, `clients.claim()` on activate, and `ignoreSearch` cache matching so versioned (`?v=`) assets use the precache. Registration now also allowed on loopback http so offline behaviour is testable locally; Playwright gained an offline regression test.
