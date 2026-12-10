@@ -1298,6 +1298,34 @@
     };
   }
 
+  function standardsEvidenceStatus(review) {
+    const source = review && typeof review === 'object' && !Array.isArray(review) ? review : {};
+    const checks = Array.isArray(source.checks) ? source.checks : [];
+    const resolvedStatuses = ['reviewed-acceptable', 'action-required', 'not-applicable'];
+    const completeBasis = Boolean(source.jurisdiction && source.standard && source.edition);
+    const completeReviewer = Boolean(source.reviewerName && source.reviewerQualification &&
+      source.reviewerAuthorizationReference && source.reviewDate && source.reviewerDeclaration);
+    const missing = [];
+    if (!completeBasis) missing.push('standards basis (jurisdiction, standard, edition)');
+    if (!completeReviewer) missing.push('reviewer record (name, qualification, authorization reference, review date, declaration)');
+    if (!checks.length) missing.push('topic outcomes (none recorded)');
+    checks.forEach((item, index) => {
+      if (!resolvedStatuses.includes(item?.status)) {
+        missing.push(`topic outcome not recorded: ${item?.id || `topic ${index + 1}`}`);
+      }
+    });
+    return {
+      completeBasis,
+      completeReviewer,
+      topicsTotal: checks.length,
+      topicsResolved: checks.filter(item => resolvedStatuses.includes(item?.status)).length,
+      awaitingEvidence: checks.filter(item => item?.status === 'awaiting-evidence').length,
+      actionRequired: checks.filter(item => item?.status === 'action-required').length,
+      missing,
+      ready: missing.length === 0
+    };
+  }
+
   return {
     calculateLoadSizing, calculateScheduleSizing, calculateMotorDesign,
     calculateLedResistor, calculateTransistorBaseResistor,
@@ -1316,6 +1344,7 @@
     fitGaussianModel, anomalyScore,
     movingAverageForecast, holtLinearForecast,
     trainMlpClassifier, predictMlp,
-    seededShuffle, trainTestSplit, confusionMatrix, classificationReport
+    seededShuffle, trainTestSplit, confusionMatrix, classificationReport,
+    standardsEvidenceStatus
   };
 }));

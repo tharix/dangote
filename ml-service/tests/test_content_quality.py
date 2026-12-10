@@ -1,4 +1,5 @@
 import json
+import os
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -243,6 +244,35 @@ class ContentQualityTests(unittest.TestCase):
 
         self.assertEqual(result["status"], "instructor_review_required")
         self.assertEqual(result["sources"], [SOURCE])
+
+
+class ContentStatusTests(unittest.TestCase):
+    def test_status_reports_missing_provider_configuration_without_values(self):
+        with patch.dict(os.environ, {}, clear=True):
+            status = service.content_status()
+
+        self.assertFalse(status["configured"])
+        self.assertEqual(status["missing"], ["AI_API_BASE_URL", "AI_MODEL"])
+        self.assertFalse(status["api_key_configured"])
+        self.assertFalse(status["loopback_provider"])
+        self.assertIn("not configured", status["problem"])
+
+    def test_status_reports_configured_loopback_provider(self):
+        env = {
+            "AI_API_BASE_URL": "http://127.0.0.1:11434/v1",
+            "AI_MODEL": "qwen3:4b",
+            "AI_API_KEY": "secret-value",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            status = service.content_status()
+
+        self.assertTrue(status["configured"])
+        self.assertIsNone(status["problem"])
+        self.assertEqual(status["missing"], [])
+        self.assertTrue(status["api_key_configured"])
+        self.assertTrue(status["loopback_provider"])
+        self.assertNotIn("secret-value", json.dumps(status))
+        self.assertNotIn("qwen3:4b", json.dumps(status))
 
 
 if __name__ == "__main__":

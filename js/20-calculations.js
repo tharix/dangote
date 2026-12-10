@@ -655,14 +655,9 @@ function getStandardsReviewSnapshot() {
 }
 
 function standardsReviewRecordStatus(review) {
-  const completeBasis = Boolean(review.jurisdiction && review.standard && review.edition);
-  const completeReviewer = Boolean(review.reviewerName && review.reviewerQualification &&
-    review.reviewerAuthorizationReference &&
-    review.reviewDate && review.reviewerDeclaration);
-  const resolvedChecks = review.checks.every(item =>
-    ['reviewed-acceptable', 'action-required', 'not-applicable'].includes(item.status));
-  if (!completeBasis || !completeReviewer || !resolvedChecks) return 'Record incomplete';
-  return 'External review recorded; compliance not verified by this app';
+  return DangoteAcademyCore.standardsEvidenceStatus(review).ready
+    ? 'External review recorded; compliance not verified by this app'
+    : 'Record incomplete';
 }
 
 function renderStandardsReview(review = getDefaultStandardsReviewSnapshot()) {
@@ -698,7 +693,11 @@ function updateStandardsReviewStatus() {
   const done = counts['reviewed-acceptable'] + counts['action-required'] + counts['not-applicable'];
   $('#standards-review-progress').textContent =
     `${done} / ${standardsReviewChecks.length} topics recorded · ${counts['action-required']} actions · ${counts['awaiting-evidence']} awaiting evidence`;
-  $('#standards-review-record-status').textContent = standardsReviewRecordStatus(review);
+  const evidenceStatus = DangoteAcademyCore.standardsEvidenceStatus(review);
+  const recordStatus = standardsReviewRecordStatus(review);
+  $('#standards-review-record-status').textContent = evidenceStatus.ready
+    ? recordStatus
+    : `${recordStatus} — still required: ${evidenceStatus.missing.slice(0, 3).join('; ')}${evidenceStatus.missing.length > 3 ? `; +${evidenceStatus.missing.length - 3} more` : ''}`;
 }
 
 function persistStandardsReviewDraft() {

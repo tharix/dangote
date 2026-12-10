@@ -183,30 +183,53 @@ def health() -> Dict[str, Any]:
 def classes() -> Dict[str, Any]:
     return {"classes": list(FAULT_CLASSES)}
 
-
-def _content_provider_settings() -> tuple[str, str, str]:
+@app.get("/content/status")
+def content_status() -> Dict[str, Any]:
+    problem = _provider_config_problem()
     base_url = os.getenv("AI_API_BASE_URL", "").strip().rstrip("/")
-    api_key = os.getenv("AI_API_KEY", "").strip()
+    index_path = os.getenv(
+        "COURSE_REFERENCE_INDEX",
+        os.path.join(BASE_DIR, "data", "course_sources.sqlite"),
+    )
+    return {
+        "configured": problem is None,
+        "problem": problem,
+        "missing": [
+            name for name in ("AI_API_BASE_URL", "AI_MODEL")
+            if not os.getenv(name, "").strip()
+        ],
+        "api_key_configured": bool(os.getenv("AI_API_KEY", "").strip()),
+        "loopback_provider": _is_loopback_provider(base_url) if base_url else False,
+        "course_library_index_present": Path(index_path).exists(),
+    }
+
+
+def _provider_config_problem() -> Optional[str]:
+    base_url = os.getenv("AI_API_BASE_URL", "").strip().rstrip("/")
     model = os.getenv("AI_MODEL", "").strip()
     if not base_url or not model:
-        raise HTTPException(
-            status_code=503,
-            detail="AI content generation is not configured. Set AI_API_BASE_URL and AI_MODEL on the service.",
-        )
+        return "AI content generation is not configured. Set AI_API_BASE_URL and AI_MODEL on the service."
     try:
         parsed_url = urlsplit(base_url)
         port = parsed_url.port
-    except ValueError as error:
-        raise HTTPException(status_code=503, detail="AI_API_BASE_URL is not a valid provider URL.") from error
+    except ValueError:
+        return "AI_API_BASE_URL is not a valid provider URL."
     local_hosts = {"127.0.0.1", "localhost", "::1"}
     if (parsed_url.scheme != "https" and
         not (parsed_url.scheme == "http" and parsed_url.hostname in local_hosts) or
         not parsed_url.hostname or parsed_url.username or parsed_url.password or
         parsed_url.query or parsed_url.fragment or port == 0):
-        raise HTTPException(
-            status_code=503,
-            detail="AI_API_BASE_URL must use HTTPS, or HTTP on a loopback host, without credentials or query parameters.",
-        )
+        return "AI_API_BASE_URL must use HTTPS, or HTTP on a loopback host, without credentials or query parameters."
+    return None
+
+
+def _content_provider_settings() -> tuple[str, str, str]:
+    base_url = os.getenv("AI_API_BASE_URL", "").strip().rstrip("/")
+    api_key = os.getenv("AI_API_KEY", "").strip()
+    model = os.getenv("AI_MODEL", "").strip()
+    problem = _provider_config_problem()
+    if problem:
+        raise HTTPException(status_code=503, detail=problem)
     return base_url, api_key, model
 
 

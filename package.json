@@ -7,7 +7,7 @@
     "build": "node scripts/build.mjs",
     "check:size": "node scripts/check-size.mjs",
     "test": "node --test tests/core.test.js",
-    "check": "node --check core.js && node --check js/00-state-data.js && node --check js/10-helpers-modules.js && node --check js/20-calculations.js && node --check js/30-boq-projects.js && node --check js/40-circuit-plc.js && node --check js/50-diagnostics-lessons.js && node --check js/60-init.js",
+    "check": "node --check core.js && node --check js/00-state-data.js && node --check js/10-helpers-modules.js && node --check js/20-calculations.js && node --check js/30-boq-projects.js && node --check js/40-circuit-plc.js && node --check js/50-diagnostics-lessons.js && node --check js/60-init.js && node scripts/check-cloud-schema.mjs",
     "test:browser": "playwright test --config tests/playwright.config.js"
   },
   "devDependencies": {
