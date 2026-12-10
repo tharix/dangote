@@ -1326,6 +1326,133 @@
     };
   }
 
+  function parseLoadScheduleCsv(text) {
+    const source = String(text || '').replace(/^\uFEFF/, '');
+    const lines = source.split(/\r\n|\n|\r/).filter(line => line.trim().length);
+    const splitLine = line => {
+      const cells = [];
+      let cell = '';
+      let quoted = false;
+      for (let index = 0; index < line.length; index++) {
+        const character = line[index];
+        if (quoted) {
+          if (character === '"' && line[index + 1] === '"') { cell += '"'; index++; }
+          else if (character === '"') quoted = false;
+          else cell += character;
+        } else if (character === '"') quoted = true;
+        else if (character === ',' || character === ';' || character === '\t') { cells.push(cell); cell = ''; }
+        else cell += character;
+      }
+      cells.push(cell);
+      return cells.map(value => value.trim());
+    };
+    if (!lines.length) return { rows: [], errors: ['The CSV file is empty.'] };
+    const headers = splitLine(lines[0]).map(header => header.toLowerCase().replace(/[^a-z0-9]/g, ''));
+    const column = (...names) => headers.findIndex(header => names.includes(header));
+    const columns = {
+      name: column('circuit', 'name', 'description', 'load', 'item'),
+      load: column('loadkw', 'kw', 'powerkw', 'power', 'kwload'),
+      quantity: column('qty', 'quantity', 'count', 'units'),
+      pf: column('pf', 'powerfactor'),
+      diversity: column('diversity', 'diversityfactor', 'df'),
+      phase: column('phase', 'ph')
+    };
+    const hasHeader = columns.name >= 0 || columns.load >= 0;
+    const errors = [];
+    const rows = [];
+    const start = hasHeader ? 1 : 0;
+    for (let index = start; index < lines.length && rows.length < 200; index++) {
+      const cells = splitLine(lines[index]);
+      const value = (key, position) => {
+        if (hasHeader) {
+          const columnIndex = columns[key];
+          return columnIndex >= 0 && columnIndex < cells.length ? cells[columnIndex] : '';
+        }
+        return cells[position] || '';
+      };
+      const load = Number(value('load', 1));
+      if (!Number.isFinite(load) || load < 0) {
+        errors.push(`Row ${index + 1}: load must be 0 or more kW.`);
+        continue;
+      }
+      const pfRaw = Number(value('pf', 3));
+      const diversityRaw = Number(value('diversity', 4));
+      const phaseText = String(value('phase', 5) || 'a').toLowerCase();
+      rows.push({
+        name: (value('name', 0) || `Circuit ${rows.length + 1}`).slice(0, 60),
+        load,
+        quantity: Math.max(1, Math.floor(Number(value('quantity', 2)) || 1)),
+        pf: Number.isFinite(pfRaw) && pfRaw > 0 && pfRaw <= 1 ? pfRaw : .9,
+        diversity: Number.isFinite(diversityRaw) && diversityRaw > 0 && diversityRaw <= 1 ? diversityRaw : .8,
+        phase: /b/.test(phaseText) ? 'phase-b' : /c/.test(phaseText) ? 'phase-c' : 'phase-a'
+      });
+    }
+    if (lines.length - start > 200) errors.push('Only the first 200 rows were imported.');
+    return { rows, errors };
+  }
+
+  function scoreAssessment(questions, answers) {
+    const list = Array.isArray(questions) ? questions : [];
+    const perQuestion = list.map((question, index) => Array.isArray(answers) && answers[index] === question.answer);
+    const correct = perQuestion.filter(Boolean).length;
+    return {
+      correct,
+      total: list.length,
+      percent: list.length ? Math.round(correct / list.length * 100) : 0,
+      perQuestion
+    };
+  }
+
+  function selectReviewQueue(items, now) {
+    const nowMs = Number.isFinite(now) ? now : Date.now();
+    const dayMs = 86400000;
+    const due = [];
+    (Array.isArray(items) ? items : []).forEach(item => {
+      if (!item || typeof item.key !== 'string') return;
+      const reviewedAt = Date.parse(item.reviewedAt || '');
+      const completedAt = Date.parse(item.completedAt || '');
+      const lastTouch = Math.max(
+        Number.isFinite(reviewedAt) ? reviewedAt : 0,
+        Number.isFinite(completedAt) ? completedAt : 0
+      );
+      let reason = null;
+      if (!item.completed) reason = (Number(item.attempts) || 0) > 0 ? 'In progress' : 'Not started';
+      else if (!lastTouch || nowMs - lastTouch >= 7 * dayMs) reason = 'Due for review';
+      if (!reason) return;
+      due.push({
+        ...item,
+        reason,
+        ageDays: lastTouch ? Math.floor((nowMs - lastTouch) / dayMs) : null,
+        lastTouch
+      });
+    });
+    return due.sort((left, right) => {
+      if (Boolean(left.completed) !== Boolean(right.completed)) return left.completed ? 1 : -1;
+      return left.lastTouch - right.lastTouch;
+    });
+  }
+
+  function encodeProjectBundle(project) {
+    const json = JSON.stringify(project);
+    if (typeof Buffer !== 'undefined') return Buffer.from(json, 'utf8').toString('base64url');
+    return btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeProjectBundle(encoded) {
+    const text = String(encoded || '').trim();
+    if (!text || text.length > 200000) throw new Error('Shared project link is empty or too large.');
+    const base64 = text.replace(/-/g, '+').replace(/_/g, '/');
+    const json = typeof Buffer !== 'undefined'
+      ? Buffer.from(base64, 'base64').toString('utf8')
+      : decodeURIComponent(escape(atob(base64)));
+    const project = JSON.parse(json);
+    if (!project || typeof project !== 'object' || Array.isArray(project) ||
+      !Array.isArray(project.rows) || !project.circuit || typeof project.name !== 'string') {
+      throw new Error('Shared project link does not contain a valid project.');
+    }
+    return project;
+  }
+
   return {
     calculateLoadSizing, calculateScheduleSizing, calculateMotorDesign,
     calculateLedResistor, calculateTransistorBaseResistor,
@@ -1345,6 +1472,8 @@
     movingAverageForecast, holtLinearForecast,
     trainMlpClassifier, predictMlp,
     seededShuffle, trainTestSplit, confusionMatrix, classificationReport,
-    standardsEvidenceStatus
+    standardsEvidenceStatus,
+    parseLoadScheduleCsv, scoreAssessment, selectReviewQueue,
+    encodeProjectBundle, decodeProjectBundle
   };
 }));

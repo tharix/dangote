@@ -1,9 +1,9 @@
-const CACHE = 'de-academy-v3';
+const CACHE = 'de-academy-v4';
 const PRECACHE = [
   '.', 'index.html', 'core.js', 'styles.css', 'manifest.json', 'supabase-config.js',
   'js/00-state-data.js', 'js/10-helpers-modules.js', 'js/20-calculations.js',
   'js/30-boq-projects.js', 'js/40-circuit-plc.js', 'js/50-diagnostics-lessons.js',
-  'js/60-init.js', 'assets/vendor/fontawesome/fontawesome.min.css',
+  'js/60-init.js', 'js/55-features.js', 'assets/vendor/fontawesome/fontawesome.min.css',
   'assets/vendor/webfonts/fa-solid-900.woff2', 'assets/vendor/webfonts/fa-regular-400.woff2',
   'assets/vendor/jspdf/jspdf.umd.min.js', 'assets/vendor/jspdf/jspdf.plugin.autotable.min.js'
 ];

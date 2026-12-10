@@ -150,6 +150,8 @@ These activities are deliberately limited learning aids. The verification checkl
 - **Transformer & UPS sizing** — distribution-transformer rating with ambient, altitude, harmonic and future-growth factors, and UPS/battery-bank sizing for a target autonomy.
 - **Explainable signal model** — a transparent, on-device nearest-centroid classifier. You supply labelled examples (or load the synthetic demo set), train the model, then classify a new signal and see ranked per-feature contributions. It complements the optional local diagnosis service and never invents engineering data.
 - **Fault-injection challenge** — qualitative fault scenarios with a safest-response choice, scoring, accuracy, streak and a persisted best score.
+- **Training modes (Assessments &amp; Drills)** — a timed 10-question knowledge check (10 minutes) with explanations and an offline score history (attempts, best and average), plus scenario fault-finding drills that load a circuit in the Circuit Builder with a hidden injected fault (open circuit, short circuit, earth leakage, reversed polarity, loose connection) for the learner to diagnose from virtual meter readings, with attempt tracking.
+- **Review queue, sharing and field evidence** — the dashboard surfaces a daily review queue (not-started, in-progress and 7-day-due items from lessons and scenarios, markable as reviewed); projects can be shared as a copyable link (small projects) or the existing JSON export; photos attach to projects and the fault-diagnosis record, compressed and stored only on the device; and load schedules bulk-import from CSV (circuit, kW, qty, power factor, diversity, phase) with a downloadable template.
 
 ## Accessibility, offline and internationalisation
 

@@ -49,7 +49,7 @@ const rewritten = html
   .replace(/^[ \t]*<script src="js\/[^"]+" defer><\/script>[ \t]*\r?\n/gm, '')
   .replace('  <script src="core.js?v=', '  <script src="core.min.js?v=')
   .replace('styles.css?v=', 'styles.min.css?v=')
-  .replace('</head>', '  <script src="script.min.js?v=20261206-split1" defer></script>\n</head>');
+  .replace('</head>', '  <script src="script.min.js?v=20261210-features1" defer></script>\n</head>');
 
 await writeFile(join(outdir, 'index.html'), rewritten);
 console.log(`Built dist/ from ${partFiles.length} js parts (minified + deploy-ready index.html)`);
