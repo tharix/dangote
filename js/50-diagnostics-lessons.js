@@ -381,6 +381,18 @@ function initAiContentStudio() {
     if (event.target.matches('[data-ai-review-check]')) updateApprovalState();
   });
 
+  (async () => {
+    try {
+      const response = await fetch(`${getLocalMlServiceUrl()}/content/status`);
+      if (!response.ok) throw new Error(`AI service status check failed (HTTP ${response.status}).`);
+      const providerStatus = await response.json();
+      if (!providerStatus.configured) {
+        status.textContent = 'AI draft generation is not configured on the local service yet. Set AI_API_BASE_URL and AI_MODEL (see README), then restart the ml-service.';
+      }
+    } catch {
+      status.textContent = 'Local AI service status could not be confirmed. Start the ml-service to generate drafts; lessons and quizzes work offline.';
+    }
+  })();
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (!canReviewProjects()) {

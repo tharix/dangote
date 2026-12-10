@@ -105,8 +105,10 @@ async function exportEngineeringReportPdf() {
       item.label || item.name || item.id || 'Check',
       `${item.status || 'not-recorded'}${item.evidence ? ` | ${item.evidence}` : ''}`
     ]));
+    const standardsEvidence = DangoteAcademyCore.standardsEvidenceStatus(project.standardsReview);
     addEngineeringPdfTable(doc, 'Standards basis and external review record', [
       ['Record status', project.standardsReview.recordStatus],
+      ['Evidence still required', standardsEvidence.missing.length ? standardsEvidence.missing.join('; ') : 'None recorded — fields complete (not verified by the app)'],
       ['Jurisdiction / authority', project.standardsReview.jurisdiction || 'Not recorded'],
       ['Standard / code', project.standardsReview.standard || 'Not recorded'],
       ['Edition / year', project.standardsReview.edition || 'Not recorded'],

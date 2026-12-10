@@ -645,3 +645,34 @@ test('builds a confusion matrix and a classification report', () => {
   assert.ok(imperfect.accuracy < 1);
   assert.equal(imperfect.confusion[1][0], 1);
 });
+
+test('standards evidence status lists missing basis, reviewer and topic evidence', () => {
+  const { standardsEvidenceStatus } = require('../core.js');
+  const incomplete = standardsEvidenceStatus({
+    jurisdiction: '', standard: '', edition: '',
+    reviewerName: '', reviewerQualification: '', reviewerAuthorizationReference: '',
+    reviewDate: '', reviewerDeclaration: false,
+    checks: [{ id: 'cable-sizing', status: 'not-reviewed' }, { id: 'earthing', status: 'awaiting-evidence' }]
+  });
+  assert.equal(incomplete.ready, false);
+  assert.equal(incomplete.completeBasis, false);
+  assert.equal(incomplete.completeReviewer, false);
+  assert.equal(incomplete.topicsTotal, 2);
+  assert.equal(incomplete.topicsResolved, 0);
+  assert.equal(incomplete.awaitingEvidence, 1);
+  assert.ok(incomplete.missing.some(item => item.includes('standards basis')));
+  assert.ok(incomplete.missing.some(item => item.includes('reviewer record')));
+  assert.ok(incomplete.missing.some(item => item.includes('cable-sizing')));
+
+  const complete = standardsEvidenceStatus({
+    jurisdiction: 'Nigeria', standard: 'NESIS', edition: '2015',
+    reviewerName: 'Reviewer', reviewerQualification: 'NEMSA Category A',
+    reviewerAuthorizationReference: 'REF-1', reviewDate: '2026-12-10', reviewerDeclaration: true,
+    checks: [{ id: 'cable-sizing', status: 'reviewed-acceptable' }]
+  });
+  assert.equal(complete.ready, true);
+  assert.deepEqual(complete.missing, []);
+  assert.equal(standardsEvidenceStatus(null).ready, false);
+  assert.equal(standardsEvidenceStatus({}).topicsTotal, 0);
+});
+

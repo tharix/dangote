@@ -24,7 +24,7 @@ test('fault diagnosis uses the local model safely and rejects malformed samples'
         metadata: {}
       } });
     } else {
-      await route.fulfill({ status: 404 });
+      await route.fulfill(path === '/content/status' ? { json: { configured: false, problem: 'not configured', missing: ['AI_API_BASE_URL', 'AI_MODEL'], api_key_configured: false, loopback_provider: false, course_library_index_present: false } } : { status: 404 });
     }
   });
 
@@ -67,6 +67,8 @@ test('AI learning content is source-cited, reviewed before publishing, and saved
       await route.fulfill({ json: { status: 'ok', model_loaded: true } });
     } else if (path === '/classes') {
       await route.fulfill({ json: { classes: ['normal'] } });
+    } else if (path === '/content/status') {
+      await route.fulfill({ json: { configured: true, problem: null, missing: [], api_key_configured: false, loopback_provider: true, course_library_index_present: false } });
     } else if (path === '/generate-content') {
       generationRequest = route.request().postDataJSON();
       await route.fulfill({ json: {
@@ -104,12 +106,13 @@ test('AI learning content is source-cited, reviewed before publishing, and saved
         }
       } });
     } else {
-      await route.fulfill({ status: 404 });
+      await route.fulfill(path === '/content/status' ? { json: { configured: false, problem: 'not configured', missing: ['AI_API_BASE_URL', 'AI_MODEL'], api_key_configured: false, loopback_provider: false, course_library_index_present: false } } : { status: 404 });
     }
   });
 
   await page.goto('/');
   await page.locator('.nav-item[data-module="lessons"]').click();
+  await expect(page.locator('#ai-content-status')).toHaveText('');
   await page.locator('#ai-content-area').selectOption('electrical-machines');
   await page.locator('#ai-content-level').selectOption('beginner');
   await page.locator('#ai-content-topic').fill('Three-phase motor phase balance');
@@ -255,7 +258,7 @@ test('AI lesson generation can cite passages retrieved from the local course lib
         }
       } });
     } else {
-      await route.fulfill({ status: 404 });
+      await route.fulfill(path === '/content/status' ? { json: { configured: false, problem: 'not configured', missing: ['AI_API_BASE_URL', 'AI_MODEL'], api_key_configured: false, loopback_provider: false, course_library_index_present: false } } : { status: 404 });
     }
   });
 
@@ -544,7 +547,7 @@ test('every module renders and switches without runtime errors', async ({ page }
     const path = new URL(route.request().url()).pathname;
     if (path === '/health') await route.fulfill({ json: { status: 'ok', model_loaded: false } });
     else if (path === '/classes') await route.fulfill({ json: { classes: ['normal'] } });
-    else await route.fulfill({ status: 404 });
+    else await route.fulfill(path === '/content/status' ? { json: { configured: false, problem: 'not configured', missing: ['AI_API_BASE_URL', 'AI_MODEL'], api_key_configured: false, loopback_provider: false, course_library_index_present: false } } : { status: 404 });
   });
 
   await page.goto('/');
@@ -667,9 +670,32 @@ test('service worker precaches every js part and bumps the cache version', async
   const response = await page.request.get('/sw.js');
   expect(response.ok()).toBe(true);
   const sw = await response.text();
-  expect(sw).toContain('de-academy-v2');
+  expect(sw).toContain('de-academy-v3');
   expect(sw).toContain('js/60-init.js');
   expect(sw).toContain('js/20-calculations.js');
+  expect(sw).toContain('assets/vendor/jspdf/jspdf.umd.min.js');
+  expect(sw).toContain('assets/vendor/jspdf/jspdf.plugin.autotable.min.js');
+});
+
+test('icons render from the subset fonts and PDF libraries stay lazy', async ({ page }) => {
+  await page.goto('/');
+  const barsContent = await page.locator('#menu-toggle .fa-bars')
+    .evaluate(element => getComputedStyle(element, '::before').content);
+  expect(barsContent).toContain('\uF0C9');
+  const bellContent = await page.locator('#notifications-button .fa-bell')
+    .evaluate(element => getComputedStyle(element, '::before').content);
+  expect(bellContent).toContain('\uF0F3');
+  expect(await page.evaluate(() => window.jspdf)).toBeUndefined();
+});
+
+test('app works offline after the service worker takes control', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#module-dashboard.active').waitFor();
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 15000 });
+  await page.context().setOffline(true);
+  await page.reload();
+  await expect(page.locator('#module-dashboard.active')).toBeVisible();
+  await expect(page.locator('#dashboard-continue-learning')).toContainText('Continue');
 });
 
 test('new module buttons are translated by the language selector', async ({ page }) => {

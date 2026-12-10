@@ -7,6 +7,7 @@ and feature names, so ml-service can run standalone.
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 from typing import Dict, List, Tuple
@@ -14,7 +15,7 @@ from typing import Dict, List, Tuple
 import joblib
 import numpy as np
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import GroupShuffleSplit, train_test_split
 from sklearn.preprocessing import StandardScaler
 
 from app.features import SAMPLING_RATES, SENSOR_CHANNELS, extract_features_from_sample
@@ -223,20 +224,132 @@ class Generator:
         return feature_rows, y, label_list
 
 
-def main() -> None:
+def load_field_dataset(path):
+    with open(path, "r", encoding="utf-8") as fh:
+        payload = json.load(fh)
+    if not isinstance(payload, dict) or not isinstance(payload.get("recordings"), list) or not payload["recordings"]:
+        raise ValueError("Field data must be a JSON object with a non-empty 'recordings' list.")
+    feature_rows = []
+    labels = []
+    groups = []
+    windows_per_channel = {channel: int(SEGMENT_DURATION * SAMPLING_RATES[channel]) for channel in SENSOR_CHANNELS}
+    for index, recording in enumerate(payload["recordings"]):
+        where = f"recordings[{index}]"
+        if not isinstance(recording, dict):
+            raise ValueError(f"{where} must be an object.")
+        machine_id = recording.get("machine_id")
+        run_id = recording.get("run_id")
+        if not isinstance(machine_id, str) or not machine_id.strip() or not isinstance(run_id, str) or not run_id.strip():
+            raise ValueError(f"{where} needs non-empty machine_id and run_id strings (used to keep acquisition runs in one split).")
+        label = recording.get("label")
+        if label not in FAULT_CLASSES:
+            raise ValueError(f"{where} label {label!r} is not one of the supported classes: {', '.join(FAULT_CLASSES)}.")
+        rates = recording.get("sampling_rates") or {}
+        for channel in SENSOR_CHANNELS:
+            try:
+                rate_ok = float(rates.get(channel)) == SAMPLING_RATES[channel]
+            except (TypeError, ValueError):
+                rate_ok = False
+            if not rate_ok:
+                raise ValueError(
+                    f"{where} sampling_rates.{channel} must equal the service rate {SAMPLING_RATES[channel]:g} Hz; "
+                    "resample the recording before training (inference uses the declared rates)."
+                )
+        channels = recording.get("channels") or {}
+        arrays = {}
+        for channel in SENSOR_CHANNELS:
+            values = channels.get(channel)
+            if not isinstance(values, list) or not values:
+                raise ValueError(f"{where} channels.{channel} must be a non-empty list of numbers.")
+            array = np.asarray(values, dtype=float)
+            if array.ndim != 1 or not np.isfinite(array).all():
+                raise ValueError(f"{where} channels.{channel} must be finite one-dimensional numbers.")
+            if array.size < windows_per_channel[channel]:
+                raise ValueError(
+                    f"{where} channels.{channel} has {array.size} samples; at least one "
+                    f"{SEGMENT_DURATION:g}s window ({windows_per_channel[channel]} samples) is required."
+                )
+            arrays[channel] = array
+        n_windows = min(arrays[channel].size // windows_per_channel[channel] for channel in SENSOR_CHANNELS)
+        group = f"{machine_id.strip()}::{run_id.strip()}"
+        for window_index in range(n_windows):
+            window = {
+                channel: arrays[channel][window_index * windows_per_channel[channel]:(window_index + 1) * windows_per_channel[channel]]
+                for channel in SENSOR_CHANNELS
+            }
+            feature_rows.append(extract_features_from_sample(window))
+            labels.append(FAULT_CLASSES.index(label))
+            groups.append(group)
+    if len(set(labels)) < 2:
+        raise ValueError("Field data must contain at least two fault classes.")
+    if len(set(groups)) < 2:
+        raise ValueError("Field data must contain at least two machine/run groups so a group-wise holdout is possible.")
+    meta = {
+        "recordings": len(payload["recordings"]),
+        "windows": len(feature_rows),
+        "groups": len(set(groups)),
+        "classes": sorted(set(labels)),
+    }
+    return feature_rows, np.array(labels, dtype=np.int64), np.array(groups), meta
+
+
+def group_train_test_split(X, y, groups, seed=RANDOM_SEED, test_size=0.2):
+    splitter = GroupShuffleSplit(n_splits=1, test_size=test_size, random_state=seed)
+    train_idx, test_idx = next(splitter.split(X, y, groups))
+    if not len(train_idx) or not len(test_idx):
+        raise ValueError("Group-wise split produced an empty train or test set; supply more machine/run groups.")
+    if set(groups[train_idx]) & set(groups[test_idx]):
+        raise ValueError("Group-wise split leaked a machine/run group across train and test.")
+    if len(np.unique(y[train_idx])) < 2 or len(np.unique(y[test_idx])) < 2:
+        raise ValueError("Group-wise holdout must contain at least two classes on both sides; supply more groups per class.")
+    return train_idx, test_idx
+
+
+def main(argv=None) -> None:
+    parser = argparse.ArgumentParser(description="Retrain the fault diagnosis model.")
+    parser.add_argument("--data", help="Path to labelled field recordings JSON. Omit to retrain on synthetic data.")
+    parser.add_argument("--seed", type=int, default=RANDOM_SEED)
+    args = parser.parse_args(argv)
     os.makedirs(MODELS_DIR, exist_ok=True)
-    gen = Generator(seed=RANDOM_SEED)
-    records, y, _labels = gen.generate_dataset(n_samples_per_class=400)
+    if args.data:
+        try:
+            records, y, groups, meta = load_field_dataset(args.data)
+        except (OSError, ValueError, json.JSONDecodeError) as error:
+            raise SystemExit(f"error: {error}") from error
+        import pandas as pd
 
-    import pandas as pd
+        X_feat = pd.DataFrame(records)
+        feature_names = list(X_feat.columns)
+        X_vals = X_feat.values.astype(np.float32)
+        try:
+            train_idx, test_idx = group_train_test_split(X_vals, y, groups, seed=args.seed)
+        except ValueError as error:
+            raise SystemExit(f"error: {error}") from error
+        X_tr, X_te = X_vals[train_idx], X_vals[test_idx]
+        y_tr, y_te = y[train_idx], y[test_idx]
+        extra_metrics = {
+            "training_data_source": "field",
+            "split_method": "group-shuffle by machine/run",
+            "field_recordings": meta["recordings"],
+            "field_windows": meta["windows"],
+            "field_groups": meta["groups"],
+        }
+    else:
+        gen = Generator(seed=args.seed)
+        records, y, _labels = gen.generate_dataset(n_samples_per_class=400)
 
-    X_feat = pd.DataFrame(records)
-    feature_names = list(X_feat.columns)
-    X_vals = X_feat.values.astype(np.float32)
+        import pandas as pd
 
-    X_tr, X_te, y_tr, y_te = train_test_split(
-        X_vals, y, test_size=0.2, random_state=RANDOM_SEED, stratify=y
-    )
+        X_feat = pd.DataFrame(records)
+        feature_names = list(X_feat.columns)
+        X_vals = X_feat.values.astype(np.float32)
+        X_tr, X_te, y_tr, y_te = train_test_split(
+            X_vals, y, test_size=0.2, random_state=args.seed, stratify=y
+        )
+        extra_metrics = {
+            "training_data_source": "synthetic",
+            "split_method": "stratified random (synthetic windows)",
+        }
     scaler = StandardScaler()
     X_tr = scaler.fit_transform(X_tr).astype(np.float32)
     X_te = scaler.transform(X_te).astype(np.float32)
@@ -248,7 +361,7 @@ def main() -> None:
         min_samples_leaf=1,
         max_features="sqrt",
         n_jobs=-1,
-        random_state=RANDOM_SEED,
+        random_state=args.seed,
     )
     clf.fit(X_tr, y_tr)
     y_pred = clf.predict(X_te)
@@ -259,7 +372,12 @@ def main() -> None:
 
     precision, recall, f1, _ = precision_recall_fscore_support(y_te, y_pred, average="weighted", zero_division=0)
     try:
-        auc = float(roc_auc_score(y_te, y_prob, multi_class="ovr", average="weighted"))
+        present = sorted(np.unique(y_te).tolist())
+        if set(present) == set(int(c) for c in clf.classes_):
+            auc = float(roc_auc_score(y_te, y_prob, multi_class="ovr", average="weighted"))
+        else:
+            cols = [list(clf.classes_).index(c) for c in present]
+            auc = float(roc_auc_score(y_te, y_prob[:, cols], multi_class="ovr", average="weighted", labels=present))
     except Exception:
         auc = 0.0
 
@@ -269,12 +387,19 @@ def main() -> None:
     print("f1:", float(f1))
     print("roc_auc:", auc)
 
+    present = sorted(np.unique(y_te).tolist())
+    report_text = classification_report(
+        y_te, y_pred, labels=present,
+        target_names=[FAULT_CLASSES[i] for i in present], zero_division=0,
+    )
+
     joblib.dump(clf, os.path.join(MODELS_DIR, "random_forest_model.joblib"))
     joblib.dump(scaler, os.path.join(MODELS_DIR, "random_forest_scaler.joblib"))
     with open(os.path.join(MODELS_DIR, "random_forest_metrics.json"), "w") as f:
         json.dump(
             {
                 "feature_names": feature_names,
+                **extra_metrics,
                 "test_metrics": {
                     "accuracy": float(accuracy_score(y_te, y_pred)),
                     "precision": float(precision),
@@ -282,9 +407,7 @@ def main() -> None:
                     "f1": float(f1),
                     "roc_auc": auc,
                     "confusion_matrix": confusion_matrix(y_te, y_pred).tolist(),
-                    "classification_report": classification_report(
-                        y_te, y_pred, target_names=FAULT_CLASSES, zero_division=0
-                    ),
+                    "classification_report": report_text,
                 },
             },
             f,

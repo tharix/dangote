@@ -31,9 +31,18 @@ await Promise.all([
   copyFile(join(root, 'supabase-config.js'), join(outdir, 'supabase-config.js')),
   copyFile(join(root, '.nojekyll'), join(outdir, '.nojekyll')),
   copyFile(join(root, 'manifest.json'), join(outdir, 'manifest.json')),
-  copyFile(join(root, 'sw.js'), join(outdir, 'sw.js')),
   cp(join(root, 'assets'), join(outdir, 'assets'), { recursive: true })
 ]);
+
+const distPrecache = [
+  '.', 'index.html', 'core.min.js', 'script.min.js', 'styles.min.css', 'supabase-config.js',
+  'manifest.json', 'assets/vendor/fontawesome/fontawesome.min.css',
+  'assets/vendor/webfonts/fa-solid-900.woff2', 'assets/vendor/webfonts/fa-regular-400.woff2',
+  'assets/vendor/jspdf/jspdf.umd.min.js', 'assets/vendor/jspdf/jspdf.plugin.autotable.min.js'
+];
+const swSource = await readFile(join(root, 'sw.js'), 'utf8');
+const distSw = swSource.replace(/const PRECACHE = \[[\s\S]*?\];/, `const PRECACHE = ${JSON.stringify(distPrecache)};`);
+await writeFile(join(outdir, 'sw.js'), distSw);
 
 const html = await readFile(join(root, 'index.html'), 'utf8');
 const rewritten = html

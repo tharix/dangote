@@ -1,10 +1,11 @@
-const CACHE = 'de-academy-v2';
+const CACHE = 'de-academy-v3';
 const PRECACHE = [
-  '.', 'index.html', 'core.js', 'styles.css', 'manifest.json',
+  '.', 'index.html', 'core.js', 'styles.css', 'manifest.json', 'supabase-config.js',
   'js/00-state-data.js', 'js/10-helpers-modules.js', 'js/20-calculations.js',
   'js/30-boq-projects.js', 'js/40-circuit-plc.js', 'js/50-diagnostics-lessons.js',
   'js/60-init.js', 'assets/vendor/fontawesome/fontawesome.min.css',
-  'assets/vendor/webfonts/fa-solid-900.woff2', 'assets/vendor/webfonts/fa-regular-400.woff2'
+  'assets/vendor/webfonts/fa-solid-900.woff2', 'assets/vendor/webfonts/fa-regular-400.woff2',
+  'assets/vendor/jspdf/jspdf.umd.min.js', 'assets/vendor/jspdf/jspdf.plugin.autotable.min.js'
 ];
 
 self.addEventListener('install', event => {
@@ -14,9 +15,10 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', event => {
@@ -25,7 +27,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== location.origin) return;
   event.respondWith(
-    caches.match(request).then(cached => {
+    caches.match(request, { ignoreSearch: true }).then(cached => {
       if (cached) return cached;
       return fetch(request).then(response => {
         if (response && response.ok) {
