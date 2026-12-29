@@ -859,3 +859,23 @@ test('project photo attaches as a compressed thumbnail and can be removed', asyn
   await expect(page.locator('#project-photos .photo-item img')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('certificates module opens and translates with the language selector', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  const navLabel = page.locator('.nav-item[data-module="certificates"] span');
+  await expect(navLabel).toHaveText('Certificates');
+  await page.locator('.nav-item[data-module="certificates"]').click();
+  await expect(page.locator('#module-certificates')).toBeVisible();
+  await expect(page.locator('[data-i18n="cer.title"]')).toHaveText('Certificates');
+  await expect(page.locator('[data-i18n="cer.noCertificates"]')).toBeVisible();
+  await page.selectOption('#lang-select', 'ha');
+  await expect(navLabel).toHaveText('Certificates');
+  await expect(page.locator('[data-i18n="cer.title"]')).toHaveText('Certificates');
+  await expect(page.locator('[data-i18n="cer.noCertificates"]')).toHaveText('Ba ivaluwa babu daga gobe. Kumile darussa, atisaye da binciken zuwa samun certificeti.');
+  await page.selectOption('#lang-select', 'en');
+  await expect(navLabel).toHaveText('Certificates');
+  await expect(page.locator('[data-i18n="cer.noCertificates"]')).toHaveText('No completed milestones yet. Complete lessons, drills or assessments to unlock certificates.');
+  expect(errors).toEqual([]);
+});

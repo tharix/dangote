@@ -84,3 +84,95 @@ test('rejects malformed project bundles', () => {
   assert.throws(() => decodeProjectBundle(encodeProjectBundle({ name: 'x' })));
   assert.throws(() => decodeProjectBundle('!!!not-base64-json!!!'));
 });
+
+// ---- Completion certificates ----
+
+class FakeStorage {
+  constructor() { this.store = new Map(); }
+  getItem(key) { return this.store.has(key) ? this.store.get(key) : null; }
+  setItem(key, value) { this.store.set(key, String(value)); }
+  removeItem(key) { this.store.delete(key); }
+}
+
+const fakeStorage = new FakeStorage();
+globalThis.localStorage = fakeStorage;
+globalThis.moduleRenderers = {};
+globalThis.t = key => key;
+globalThis.escapeHtml = s => s;
+globalThis.showToast = () => {};
+
+globalThis.getLessonProgress = () => ({});
+globalThis.guidedLessons = [];
+globalThis.getFaultDrillProgress = () => ({});
+globalThis.faultDrills = [];
+globalThis.getPlcChallengeProgress = () => ({});
+globalThis.plcChallenges = [];
+globalThis.getPlcTroubleshootingProgress = () => ({});
+globalThis.plcTroubleshootingCases = [];
+globalThis.getTroubleshootingProgress = () => ({});
+globalThis.troubleshootingScenarios = [];
+globalThis.getStationDiagnosticsProgress = () => ({});
+globalThis.stationDiagnosticScenarios = [];
+globalThis.getElectronicsDiagnosticsProgress = () => ({});
+globalThis.electronicsDiagnosticScenarios = [];
+globalThis.getAssessmentHistory = () => [];
+globalThis.getProfile = () => ({ name: 'Engr. Ahmed', studentId: 'S123' });
+
+require('../js/56-certificates.js');
+const { certificateGrade, collectCertificateMilestones, issueCertificate, getCertificates } = globalThis.DangoteAcademyCertificates;
+
+test('certificateGrade maps scores to grades', () => {
+  assert.equal(certificateGrade(95), 'cer.distinction');
+  assert.equal(certificateGrade(90), 'cer.distinction');
+  assert.equal(certificateGrade(85), 'cer.merit');
+  assert.equal(certificateGrade(80), 'cer.merit');
+  assert.equal(certificateGrade(70), 'cer.pass');
+  assert.equal(certificateGrade(60), 'cer.pass');
+  assert.equal(certificateGrade(50), null);
+  assert.equal(certificateGrade(undefined), null);
+});
+
+test('collectCertificateMilestones returns only completed milestones', () => {
+  globalThis.getLessonProgress = () => ({ 'lesson-1': { completed: true, completedAt: '2026-12-01T10:00:00Z' } });
+  globalThis.guidedLessons = [{ id: 'lesson-1', title: 'Cable sizing' }, { id: 'lesson-2', title: 'Protection' }];
+  globalThis.getFaultDrillProgress = () => ({ 'drill-1': { completed: true, completedAt: '2026-12-02T10:00:00Z' } });
+  globalThis.faultDrills = [{ id: 'drill-1', title: 'Open lamp' }];
+  globalThis.getPlcChallengeProgress = () => ({});
+  globalThis.plcChallenges = [];
+  globalThis.getPlcTroubleshootingProgress = () => ({});
+  globalThis.plcTroubleshootingCases = [];
+  globalThis.getTroubleshootingProgress = () => ({});
+  globalThis.troubleshootingScenarios = [];
+  globalThis.getStationDiagnosticsProgress = () => ({});
+  globalThis.stationDiagnosticScenarios = [];
+  globalThis.getElectronicsDiagnosticsProgress = () => ({});
+  globalThis.electronicsDiagnosticScenarios = [];
+  globalThis.getAssessmentHistory = () => [
+    { at: '2026-12-03T10:00:00Z', percent: 90 },
+    { at: '2026-12-04T10:00:00Z', percent: 50 }
+  ];
+
+  const milestones = collectCertificateMilestones();
+  assert.equal(milestones.length, 3);
+  assert.deepEqual(milestones.map(m => m.id), ['assessment:0', 'drill:drill-1', 'lesson:lesson-1']);
+  assert.deepEqual(milestones[0], { id: 'assessment:0', title: 'Knowledge assessment', type: 'Assessment', score: 90, date: '2026-12-03T10:00:00Z', issued: true });
+  assert.equal(milestones[2].type, 'Lesson');
+  assert.equal(milestones[2].issued, true);
+});
+
+test('issueCertificate and getCertificates round trip', () => {
+  globalThis.getAssessmentHistory = () => [{ at: '2026-12-05T10:00:00Z', percent: 95 }];
+  const milestones = collectCertificateMilestones();
+  fakeStorage.store.delete('dangote-academy-certificates');
+  const certificate = issueCertificate(milestones[0]);
+  const stored = getCertificates();
+  assert.equal(stored.length, 1);
+  assert.deepEqual(stored[0].milestoneId, 'assessment:0');
+  assert.equal(stored[0].title, 'Knowledge assessment');
+  assert.equal(stored[0].studentName, 'Engr. Ahmed');
+  assert.equal(stored[0].studentId, 'S123');
+  assert.equal(stored[0].grade, 'cer.distinction');
+  assert.deepEqual(stored[0], certificate);
+  assert.deepEqual(issueCertificate(milestones[0]), stored[0]); // re-issue returns existing
+});
+

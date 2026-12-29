@@ -22,6 +22,7 @@
   <script src="js/40-circuit-plc.js?v=20261206-split1" defer></script>
   <script src="js/50-diagnostics-lessons.js?v=20261206-split1" defer></script>
   <script src="js/55-features.js?v=20261210-features1" defer></script>
+<script src="js/56-certificates.js?v=20261229-cert1" defer></script>
 <script src="js/60-init.js?v=20261206-split1" defer></script>
 </head>
 <body>
@@ -62,6 +63,7 @@
         <button class="nav-item" data-module="signal-model"><i class="fa-solid fa-wave-square"></i><span>Explainable Model</span></button>
         <button class="nav-item" data-module="fault-challenge"><i class="fa-solid fa-bug"></i><span>Fault Challenge</span></button>
         <button class="nav-item" data-module="training"><i class="fa-solid fa-stopwatch"></i><span>Assessments & Drills</span></button>
+        <button class="nav-item" data-module="certificates"><i class="fa-solid fa-id-card"></i><span>Certificates</span></button>
         <button class="nav-item" data-module="lessons"><i class="fa-solid fa-graduation-cap"></i><span>Lessons</span></button>
         <button class="nav-item" data-module="learning-paths"><i class="fa-solid fa-route"></i><span>Learning Paths</span></button>
         <button class="nav-item" data-module="review"><i class="fa-solid fa-clipboard-check"></i><span>Instructor Review</span></button>
@@ -710,6 +712,14 @@
             <p class="muted" data-i18n="tr.drillsIntro">Each drill loads a circuit in the Circuit Builder with a hidden fault. Run the simulation, read the virtual meter, then record your diagnosis.</p>
             <div class="troubleshooting-grid" id="drill-list"></div>
             <div id="drill-detail"></div>
+          </article>
+        </section>
+
+        <section class="module" id="module-certificates">
+          <div class="section-heading"><div><p class="eyebrow accent" data-i18n="cer.eyebrow">Completion certificates</p><h2 data-i18n="cer.title">Certificates</h2><p class="muted" data-i18n="cer.intro">Generate a PDF certificate for completed lessons, drills, challenges and assessments. Certificates are created on this device.</p></div><span class="demo-note"><i class="fa-solid fa-id-card"></i> Offline</span></div>
+          <article class="panel">
+            <div class="panel-heading"><div><p class="eyebrow" data-i18n="cer.student">Student</p><h3 id="certificate-student"></h3></div></div>
+            <div id="certificates-list"></div>
           </article>
         </section>
 

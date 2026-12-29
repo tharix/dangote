@@ -953,6 +953,7 @@ const i18nMessages = {
     'nav.backup-supply': 'Transformer & UPS',
     'nav.ai-lab': 'AI & ML Lab',
     'nav.training': 'Assessments & Drills',
+    'nav.certificates': 'Certificates',
     'sm.title': 'Explainable signal model',
     'sm.intro': 'Train a transparent nearest-centroid classifier from your own labelled examples, then classify a new signal and see which engineered features drove the decision.',
     'fc.title': 'Fault-injection challenge',
@@ -969,7 +970,13 @@ const i18nMessages = {
     'tr.drillsIntro': 'Each drill loads a circuit in the Circuit Builder with a hidden fault. Run the simulation, read the virtual meter, then record your diagnosis.',
     'rq.eyebrow': 'Spaced repetition', 'rq.title': "Today's review queue",
     'ph.eyebrow': 'Field evidence', 'ph.projectTitle': 'Project photos', 'ph.diagTitle': 'Diagnosis photos', 'ph.addPhoto': 'Add photo',
-    'ph.empty': 'No photos attached yet. Photos are compressed and stored only on this device.'
+    'ph.empty': 'No photos attached yet. Photos are compressed and stored only on this device.',
+    'cer.eyebrow': 'Completion certificates', 'cer.title': 'Certificates',
+    'cer.intro': 'Generate a PDF certificate for completed lessons, drills, challenges and assessments. Certificates are created on this device.',
+    'cer.student': 'Student', 'cer.generate': 'Generate certificate', 'cer.download': 'Download PDF',
+    'cer.noCertificates': 'No completed milestones yet. Complete lessons, drills or assessments to unlock certificates.',
+    'cer.issued': 'Issued', 'cer.grade': 'Grade', 'cer.noGrade': '—',
+    'cer.distinction': 'Distinction', 'cer.merit': 'Merit', 'cer.pass': 'Pass'
   },
   ha: {
     'label.workspace': 'Wurin aiki', 'label.tools': "Kayan injiniya",
@@ -1005,7 +1012,13 @@ const i18nMessages = {
     'tr.drillsIntro': 'Kowane atisaye yana lodar zobe a cikin mai gina zobe da matsala a ɓoye. Gudanar da kwaikwayo, karanta mita, sannan a rubuta ganewar ku.',
     'rq.eyebrow': 'Sake maimaitawa a lokaci', 'rq.title': 'Jerin sake dubawa na yau',
     'ph.eyebrow': 'Shaidar filin aiki', 'ph.projectTitle': 'Hotunan aikin', 'ph.diagTitle': 'Hotunan ganewar matsala', 'ph.addPhoto': 'Kara hoto',
-    'ph.empty': 'Ba hotuna tukuna. Ana matse hotuna kuma suna zama a wannan naura kawai.'
+    'ph.empty': 'Ba hotuna tukuna. Ana matse hotuna kuma suna zama a wannan naura kawai.',
+    'cer.eyebrow': 'Tsarin certificeti', 'cer.title': 'Certificates',
+    'cer.intro': 'Samun PDF certificeti ga ivaluwa tare da darussa, atisaye, kwabalfe da binciken. Certificeti sun samun a wannan naura.',
+    'cer.student': 'Mutum', 'cer.generate': 'Samun certificeti', 'cer.download': 'Kammala PDF',
+    'cer.noCertificates': 'Ba ivaluwa babu daga gobe. Kumile darussa, atisaye da binciken zuwa samun certificeti.',
+    'cer.issued': 'An samu', 'cer.grade': 'Gradingi', 'cer.noGrade': '—',
+    'cer.distinction': 'Mai kyau', 'cer.merit': 'Mai kyau', 'cer.pass': 'Sharhi'
   },
   yo: {
     'label.workspace': 'Opo ise', 'label.tools': 'Ohun egun',
@@ -1041,7 +1054,13 @@ const i18nMessages = {
     'tr.drillsIntro': 'Ada kookan n gbe ehin sinu olupin ehin pelu esubi ti o pamọ. Sa ere, ka meta, lehinna ko ayewoda re sile.',
     'rq.eyebrow': 'Atunse ni akoko', 'rq.title': 'Atokajo atunse oni',
     'ph.eyebrow': 'Eri ise aaye', 'ph.projectTitle': 'Awon foto ise', 'ph.diagTitle': 'Awon foto ayewoda', 'ph.addPhoto': 'Fi foto kun',
-    'ph.empty': 'Ko si foto sibesibe. Awon foto wa lori ero yi nikan.'
+    'ph.empty': 'Ko si foto sibesibe. Awon foto wa lori ero yi nikan.',
+    'cer.eyebrow': 'Awọn sertifiki pẹlu', 'cer.title': 'Sertifiki',
+    'cer.intro': 'Ṣe akọya PDF sertifiki si ẹya ti pẹlú darussa, èrè, iṣẹ́-ṣìsẹ̀ àwọn àkọ̀kọ́ àti idanwo. Sertifiki wa n ní àkọ́yànlé yìí.',
+    'cer.student': 'Akọkọ', 'cer.generate': 'Ṣẹ̀lẹ̀̀ sertifiki', 'cer.download': 'Dọ́kọ́ PDF',
+    'cer.noCertificates': 'Kò ní ẹya pẹlú ní tólú. Gbé darussa, èrè àti idanwo nípa láti bẹ̀ẹ̀rẹ̀ sertifiki.',
+    'cer.issued': 'Ti ra', 'cer.grade': 'Ọ̀kọ̀ọ̀', 'cer.noGrade': '—',
+    'cer.distinction': 'Ìfẹ́fẹ́', 'cer.merit': 'Ìfẹ́fẹ́', 'cer.pass': 'Pẹ̀lú'
   },
   ig: {
     'label.workspace': 'Ebe oru', 'label.tools': 'Ngwa injinia',
@@ -1077,7 +1096,13 @@ const i18nMessages = {
     'tr.drillsIntro': "Ime ọbula na-ebu circuit n'ime onye nru circuit na nsogbu zoro ezo. Gbaa omume ahụ, gụọ mita, mgbe ahụ dee nchoputa gi.",
     'rq.eyebrow': 'Nlegharị anya oge', 'rq.title': 'Ndepụta nlegharị nke taa',
     'ph.eyebrow': 'Ihe akaebe ubi oru', 'ph.projectTitle': 'Foto oru ngo', 'ph.diagTitle': 'Foto nchoputa', 'ph.addPhoto': 'Tinye foto',
-    'ph.empty': 'Foto adighi ka. A na-echikota foto ma ha na-anọ na ngwa a.'
+    'ph.empty': 'Foto adighi ka. A na-echikota foto ma ha na-anọ na ngwa a.',
+    'cer.eyebrow': 'Sertifiki imụtụrụ', 'cer.title': 'Sertifiki',
+    'cer.intro': 'Họrọ PDF sertifiki site nke icheta ụlọ akwụkwọ, imụtụrụ nsogbu, akụkọ na mpaghara na pdf. Sertifiki ga-akwụ na ngwa a.',
+    'cer.student': 'Onye imụtụrụ', 'cer.generate': 'Tinye sertifiki', 'cer.download': 'Pụtaọrụ PDF',
+    'cer.noCertificates': 'Sertifiki adịghị ụtụtụ. Tụta ụlọ akwụkwọ, imụtụrụ nsogbu na akụkọ mpaghara maka ị banye sertifiki.',
+    'cer.issued': 'Emechara', 'cer.grade': 'Nkụwa', 'cer.noGrade': '—',
+    'cer.distinction': 'Ozi ọtūtụ', 'cer.merit': 'Ozi ọtūtụ', 'cer.pass': 'Pịrị'
   }
 };
 
