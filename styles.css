@@ -1278,3 +1278,19 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
 .calc-result .ok { color: var(--green); font-weight: 700; }
 .calc-result .error { color: var(--red); font-weight: 700; }
 .small-list { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+
+/* UI polish improvements */
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.primary-button, .secondary-button, .success-button { transition: background .2s, transform .15s, box-shadow .2s; }
+.primary-button:hover, .success-button:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(16, 42, 63, .15); }
+.secondary-button:hover { transform: translateY(-1px); }
+.panel, .stat-card, .component-card, .scenario-card, .resource-card, .lesson-card, .review-card { transition: transform .15s, box-shadow .15s; }
+.panel:hover { box-shadow: 0 18px 40px rgba(16, 42, 63, .12); }
+input, select, textarea { transition: border-color .2s, box-shadow .2s; }
+input:hover, select:hover, textarea:hover { border-color: #b0c4d4; }
+.toast { border-radius: 8px; font-weight: 600; }
+.nav-item { transition: background .15s, color .15s, border-left-color .15s; }
+.nav-item:hover { transform: translateX(2px); }
+.module { transition: opacity .25s ease; }
+.section-heading h2 { letter-spacing: -.01em; }
+.eyebrow { letter-spacing: .12em; }
