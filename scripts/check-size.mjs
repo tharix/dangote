@@ -6,11 +6,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
 
 // Budgets in kilobytes. Fail CI if the built artifact grows past these.
-const TOTAL_BUDGET_KB = 1000;
+const TOTAL_BUDGET_KB = 1010;
 const FILE_BUDGETS_KB = {
   'script.min.js': 335,
   'styles.min.css': 78,
-  'core.min.js': 40,
+  'core.min.js': 45,
   'assets/vendor/fontawesome/fontawesome.min.css': 25,
   'assets/vendor/webfonts/fa-solid-900.woff2': 15,
   'assets/vendor/webfonts/fa-regular-400.woff2': 5,

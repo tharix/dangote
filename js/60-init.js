@@ -405,6 +405,7 @@ function initialise() {
   renderCommissioningChecks(getSavedCommissioningDraft());
   renderStandardsReview(getSavedStandardsReviewDraft());
   renderCloudWorkspace();
+  initElectricalTools();
   $$('.nav-item').forEach(item => item.addEventListener('click', () => switchModule(item.dataset.module)));
   $$('[data-go]').forEach(item => item.addEventListener('click', () => {
     switchModule(item.dataset.go);

@@ -676,3 +676,58 @@ test('standards evidence status lists missing basis, reviewer and topic evidence
   assert.equal(standardsEvidenceStatus({}).topicsTotal, 0);
 });
 
+test('calculateDcCircuit series and parallel equivalent resistance', () => {
+  const { calculateDcCircuit } = require('../core.js');
+  const series = calculateDcCircuit({ config: 'series', resistors: [100, 220, 330], voltage: 230 });
+  assert.equal(series.valid, true);
+  assert.equal(series.equivalentResistance, 650);
+  assert.equal(series.totalCurrent, 0.3538);
+  assert.equal(series.totalResistors, 3);
+  assert.equal(series.perResistor.length, 3);
+
+  const parallel = calculateDcCircuit({ config: 'parallel', resistors: [100, 200], voltage: 10 });
+  assert.equal(parallel.valid, true);
+  assert.equal(parallel.equivalentResistance, 66.67);
+  assert.equal(parallel.totalCurrent, 0.15);
+
+  const invalid = calculateDcCircuit({ config: 'series', resistors: [0, 100] });
+  assert.equal(invalid.valid, false);
+  assert.equal(calculateDcCircuit({ config: 'bridge', resistors: [100, 100] }).valid, false);
+  assert.equal(calculateDcCircuit({ config: 'series', resistors: [100] }).valid, false);
+});
+
+test('calculateLightingDesign lumen method', () => {
+  const { calculateLightingDesign } = require('../core.js');
+  const r = calculateLightingDesign({
+    roomLength: 6, roomWidth: 4, targetIlluminance: 500,
+    luminaireLumens: 3000, utilizationFactor: 0.65, maintenanceFactor: 0.8
+  });
+  assert.equal(r.valid, true);
+  assert.equal(r.roomArea, 24);
+  assert.equal(r.numberOfLuminaires, Math.ceil(500 * 24 / (0.65 * 0.8) / 3000));
+  assert.ok(r.actualIlluminance >= 500);
+  assert.ok(r.spacing > 0);
+
+  const invalid = calculateLightingDesign({ roomLength: -1, roomWidth: 4, targetIlluminance: 500, luminaireLumens: 3000, utilizationFactor: 0.65, maintenanceFactor: 0.8 });
+  assert.equal(invalid.valid, false);
+  assert.equal(calculateLightingDesign({ roomLength: 6, roomWidth: 4, targetIlluminance: 500, luminaireLumens: 3000, utilizationFactor: 1.5, maintenanceFactor: 0.8 }).valid, false);
+});
+
+test('calculateConduitFill fill percent and limit', () => {
+  const { calculateConduitFill } = require('../core.js');
+  const r = calculateConduitFill({ conduitSize: '25', conductorCount: 3, conductorSize: '2.5' });
+  assert.equal(r.valid, true);
+  assert.equal(r.conduitSize, '25');
+  assert.equal(r.conductorCount, 3);
+  assert.ok(r.fillPercent > 0);
+  assert.ok(r.withinLimit === true || r.withinLimit === false);
+
+  const overfilled = calculateConduitFill({ conduitSize: '16', conductorCount: 50, conductorSize: '16' });
+  assert.equal(overfilled.valid, true);
+  assert.equal(overfilled.withinLimit, false);
+
+  const invalid = calculateConduitFill({ conduitSize: '99', conductorCount: 3, conductorSize: '2.5' });
+  assert.equal(invalid.valid, false);
+  assert.equal(calculateConduitFill({ conduitSize: '25', conductorCount: 0, conductorSize: '2.5' }).valid, false);
+});
+

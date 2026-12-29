@@ -1453,6 +1453,59 @@
     return project;
   }
 
+  function calculateDcCircuit(input = {}) {
+    const { config, resistors, voltage } = input || {};
+    if (!Array.isArray(resistors) || resistors.length < 2 || resistors.length > 8 ||
+      !resistors.every(r => Number.isFinite(r) && r > 0 && r <= 1e6)) {
+      return { valid: false, error: 'Enter 2–8 resistor values, each above 0 Ω and up to 1 MΩ.' };
+    }
+    let equivalent;
+    if (config === 'series') equivalent = resistors.reduce((sum, r) => sum + r, 0);
+    else if (config === 'parallel') equivalent = 1 / resistors.reduce((sum, r) => sum + 1 / r, 0);
+    else return { valid: false, error: 'Use config "series" or "parallel".' };
+    const result = { valid: true, config, equivalentResistance: round(equivalent, 2), totalResistors: resistors.length };
+    if (Number.isFinite(voltage) && voltage > 0) {
+      result.totalCurrent = round(voltage / equivalent, 4);
+      result.totalPower = round(voltage ** 2 / equivalent, 2);
+      result.perResistor = resistors.map(r => ({ resistance: r, current: round(voltage / r, 4), power: round(voltage ** 2 / r, 2) }));
+    }
+    return result;
+  }
+
+  function calculateLightingDesign(input = {}) {
+    const { roomLength, roomWidth, targetIlluminance, luminaireLumens, utilizationFactor, maintenanceFactor } = input || {};
+    if (!Number.isFinite(roomLength) || roomLength <= 0 ||
+      !Number.isFinite(roomWidth) || roomWidth <= 0 ||
+      !Number.isFinite(targetIlluminance) || targetIlluminance <= 0 ||
+      !Number.isFinite(luminaireLumens) || luminaireLumens <= 0 ||
+      !Number.isFinite(utilizationFactor) || utilizationFactor <= 0 || utilizationFactor > 1 ||
+      !Number.isFinite(maintenanceFactor) || maintenanceFactor <= 0 || maintenanceFactor > 1) {
+      return { valid: false, error: 'Enter positive room length and width, target illuminance and luminaire lumens, and utilization/maintenance factors from 0 to 1.' };
+    }
+    const roomArea = roomLength * roomWidth;
+    const requiredLumens = targetIlluminance * roomArea / (utilizationFactor * maintenanceFactor);
+    const numberOfLuminaires = Math.ceil(requiredLumens / luminaireLumens);
+    const actualIlluminance = numberOfLuminaires * luminaireLumens * utilizationFactor * maintenanceFactor / roomArea;
+    return { valid: true, roomArea: round(roomArea, 2), requiredLumens: round(requiredLumens, 0), luminaireLumens, numberOfLuminaires, actualIlluminance: round(actualIlluminance, 0), spacing: round(Math.sqrt(roomArea / numberOfLuminaires), 2) };
+  }
+
+  function calculateConduitFill(input = {}) {
+    const { conduitSize, conductorCount, conductorSize } = input || {};
+    const conduitAreas = { '16': 200, '20': 314, '25': 491, '32': 804, '40': 1257, '50': 1963 };
+    const conductorAreas = { '1.5': 1.77, '2.5': 4.91, '4': 12.57, '6': 28.27, '10': 78.54, '16': 201.06 };
+    if (!conduitAreas[conduitSize] || !conductorAreas[conductorSize]) {
+      return { valid: false, error: 'Choose a valid conduit size (16–50 mm) and conductor size (1.5–16 mm²).' };
+    }
+    if (!Number.isFinite(conductorCount) || conductorCount < 1 || conductorCount > 50) {
+      return { valid: false, error: 'Enter 1–50 conductors.' };
+    }
+    const conduitArea = conduitAreas[conduitSize];
+    const conductorArea = conductorAreas[conductorSize] * conductorCount;
+    const fillPercent = conductorArea / conduitArea * 100;
+    const withinLimit = fillPercent <= 40;
+    return { valid: true, conduitSize, conductorCount, conductorSize, conduitArea: round(conduitArea, 1), conductorArea: round(conductorArea, 2), fillPercent: round(fillPercent, 1), withinLimit };
+  }
+
   return {
     calculateLoadSizing, calculateScheduleSizing, calculateMotorDesign,
     calculateLedResistor, calculateTransistorBaseResistor,
@@ -1474,6 +1527,7 @@
     seededShuffle, trainTestSplit, confusionMatrix, classificationReport,
     standardsEvidenceStatus,
     parseLoadScheduleCsv, scoreAssessment, selectReviewQueue,
-    encodeProjectBundle, decodeProjectBundle
+    encodeProjectBundle, decodeProjectBundle,
+    calculateDcCircuit, calculateLightingDesign, calculateConduitFill
   };
 }));
