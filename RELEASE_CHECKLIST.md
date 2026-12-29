@@ -5,9 +5,9 @@ Use this checklist before publishing a production change.
 ## Local validation
 
 - [x] Work from a focused branch or pull request. _(Direct push to `main` was rejected by repository rules on 2026-12-10; the change went onto branch `chore/release-validation-2026-12-10` for pull request #19, merged 2026-12-10 as `8f5e588`. Release-closeout work merged as PR #20 (`e0f0f06`), the toolchain upgrade as PR #21 (`409bfb5`), and training features as PR #22 (`3380bc4`); `main` is now `3380bc4`.)_
-- [x] Run `npm test`. _(64/64 pass, 2026-12-10, including the standards evidence status tests and the training-features core tests.)_
+- [x] Run `npm test`. _(67/67 pass, 2026-12-29, including the standards evidence status tests, the training-features core tests, and 3 new certificate-helper tests.)_
 - [x] Run `npm run check`. _(Pass, 2026-12-10; includes `scripts/check-cloud-schema.mjs` app/schema/RLS consistency guard.)_
-- [x] Run `npm run test:browser` and confirm every browser integration test passes. _(37 passed, 2026-12-10, including icon-subset, lazy-PDF, offline service-worker, assessment, fault-drill, review-queue, share-link, CSV-import and photo-attachment tests.)_
+- [x] Run `npm run test:browser` and confirm every browser integration test passes. _(39 passed, 2026-12-29, including icon-subset, lazy-PDF, offline service-worker, assessment, fault-drill, review-queue, share-link, CSV-import, photo-attachment and certificates-module tests.)_
 - [x] Manually exercise the affected workflow in a local static server. _(Scripted Playwright walkthrough, 22/22 checks pass, 2026-12-10 — includes the offline pilot: student saves → submits → instructor approves with comment.)_
 - [x] Export and restore a backup with sample data, including an empty project list. _(Sample backup restored after full wipe; empty backup exported/restored with 0 projects intact.)_
 - [x] Generate the unified engineering PDF and inspect its sections and circuit page. _(7-page PDF generated; section contents — project, circuit, standards — verified by text extraction. Screenshots captured but not visually inspected in this environment.)_
@@ -19,6 +19,7 @@ Use this checklist before publishing a production change.
 - [x] Confirm the language selector (EN/HA/YO/IG) translates navigation and headings and persists across reloads. _(HA/YO/IG persist after reload, no raw i18n keys; EN restored.)_
 - [x] Confirm the Explainable Model trains from user examples and shows per-feature contributions without implying a fault confirmation. _(Covered by core tests + browser suite, green 2026-12-10.)_
 - [x] Confirm the Fault Challenge grades, streak and best score persist, and the Transformer/UPS and Arc Flash modules show the "study required / verify" caveats. _(Covered by browser suite, green 2026-12-10.)_
+- [x] Confirm the Certificates module generates a PDF for completed milestones and persists/issue tracking works. _(Browser suite 39/39, 2026-12-29; PDF uses the lazy-loaded vendor jsPDF and works offline.)_
 - [x] Confirm no credentials, generated files, or external runtime dependencies were added. _(Dead Supabase anon key removed from `supabase-config.js` at HEAD — it remains in git history, commit `426463f`; no new dependencies; the 2026-12-10 closeout added none either — Font Awesome subsetting and test tooling only.)_
 
 ## Review and merge

@@ -1,5 +1,12 @@
 # Change log
 
+## 2026-12-29 — completion certificates (PR #26, merged `4913b0e`, deployed)
+
+- New **Certificates** module (`js/56-certificates.js`): generates PDF certificates via the existing lazy-loaded jsPDF for completed lessons, fault drills, PLC challenges, PLC/troubleshooting/station/electronics diagnostics, and assessments scoring >=80%. Milestones are collected and sorted newest first; issued certificates are stored locally (`dangote-academy-certificates`, capped 200) and remembered in the gallery for Download. Each certificate shows student, milestone type, grade (Distinction/Merit/Pass) and date, fully offline.
+- Bilingual: `nav.certificates` and `cer.*` keys added to the EN/HA/YO/IG packs; the Certificates module appears in the nav and opens with an empty-state message before any milestone is complete.
+- Wiring: 9th js part in `dist/`, `node --check` coverage, `initCertificates()` + `moduleRenderers.certificates` in `60-init.js`, script cache-bust bumped, script size budget 325 -> 335 KB (actual 330.8 KB).
+- Validation (2026-12-29): node tests 67/67 (3 new certificate helpers), Playwright 39/39 (new certificates module + translation test), `npm run check`/`build`/`check:size` green; Pages deployment verified live (root 200, SW v5).
+
 ## 2026-12-10 — training features (PR #22, merged `3380bc4`, deployed)
 
 - New Assessments &amp; Drills module (`js/55-features.js`): timed 10-question/10-minute knowledge check with explanations, auto-submit on timeout and offline score history; five fault-finding drills (open, short, earth leakage, reversed polarity, loose connection) that load a template circuit in the Circuit Builder with the fault injected and score the diagnosis from virtual meter evidence.
