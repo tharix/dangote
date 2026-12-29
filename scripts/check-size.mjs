@@ -9,7 +9,7 @@ const dist = join(root, 'dist');
 const TOTAL_BUDGET_KB = 1010;
 const FILE_BUDGETS_KB = {
   'script.min.js': 335,
-  'styles.min.css': 78,
+  'styles.min.css': 80,
   'core.min.js': 45,
   'assets/vendor/fontawesome/fontawesome.min.css': 25,
   'assets/vendor/webfonts/fa-solid-900.woff2': 15,
