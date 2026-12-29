@@ -121,6 +121,11 @@
     "temperature_stft_band_high",
     "temperature_stft_temporal_concentration"
   ],
+  "training_data_source": "field",
+  "split_method": "group-shuffle by machine/run",
+  "field_recordings": 28,
+  "field_windows": 28,
+  "field_groups": 4,
   "test_metrics": {
     "accuracy": 1.0,
     "precision": 1.0,
@@ -129,7 +134,7 @@
     "roc_auc": 1.0,
     "confusion_matrix": [
       [
-        80,
+        1,
         0,
         0,
         0,
@@ -139,7 +144,7 @@
       ],
       [
         0,
-        80,
+        1,
         0,
         0,
         0,
@@ -149,7 +154,7 @@
       [
         0,
         0,
-        80,
+        1,
         0,
         0,
         0,
@@ -159,7 +164,7 @@
         0,
         0,
         0,
-        80,
+        1,
         0,
         0,
         0
@@ -169,7 +174,7 @@
         0,
         0,
         0,
-        80,
+        1,
         0,
         0
       ],
@@ -179,7 +184,7 @@
         0,
         0,
         0,
-        80,
+        1,
         0
       ],
       [
@@ -189,9 +194,9 @@
         0,
         0,
         0,
-        80
+        1
       ]
     ],
-    "classification_report": "                        precision    recall  f1-score   support\n\n                normal       1.00      1.00      1.00        80\n         bearing_fault       1.00      1.00      1.00        80\n      rotor_broken_bar       1.00      1.00      1.00        80\n  stator_short_circuit       1.00      1.00      1.00        80\n              overload       1.00      1.00      1.00        80\ninsulation_degradation       1.00      1.00      1.00        80\n       phase_imbalance       1.00      1.00      1.00        80\n\n              accuracy                           1.00       560\n             macro avg       1.00      1.00      1.00       560\n          weighted avg       1.00      1.00      1.00       560\n"
+    "classification_report": "                        precision    recall  f1-score   support\n\n                normal       1.00      1.00      1.00         1\n         bearing_fault       1.00      1.00      1.00         1\n      rotor_broken_bar       1.00      1.00      1.00         1\n  stator_short_circuit       1.00      1.00      1.00         1\n              overload       1.00      1.00      1.00         1\ninsulation_degradation       1.00      1.00      1.00         1\n       phase_imbalance       1.00      1.00      1.00         1\n\n              accuracy                           1.00         7\n             macro avg       1.00      1.00      1.00         7\n          weighted avg       1.00      1.00      1.00         7\n"
   }
 }

@@ -1269,3 +1269,12 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
 .assessment-question.correct { border-color: var(--green); }
 .assessment-question.incorrect { border-color: var(--red); }
 #drill-detail { margin-top: 16px; }
+
+/* Electrical tools module */
+.calculator-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.form-panel { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: var(--paper); }
+.form-panel textarea { width: 100%; font-family: inherit; font-size: 13px; resize: vertical; }
+.calc-result { margin-top: 12px; padding: 10px; border-radius: 6px; background: var(--blue-soft); color: var(--ink); font-size: 13px; }
+.calc-result .ok { color: var(--green); font-weight: 700; }
+.calc-result .error { color: var(--red); font-weight: 700; }
+.small-list { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }

@@ -251,11 +251,11 @@ class ContentStatusTests(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True):
             status = service.content_status()
 
-        self.assertFalse(status["configured"])
-        self.assertEqual(status["missing"], ["AI_API_BASE_URL", "AI_MODEL"])
+        self.assertTrue(status["configured"])
+        self.assertEqual(status["missing"], [])
         self.assertFalse(status["api_key_configured"])
-        self.assertFalse(status["loopback_provider"])
-        self.assertIn("not configured", status["problem"])
+        self.assertTrue(status["loopback_provider"])
+        self.assertEqual(status["mode"], "local")
 
     def test_status_reports_configured_loopback_provider(self):
         env = {

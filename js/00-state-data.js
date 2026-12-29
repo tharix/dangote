@@ -26,6 +26,7 @@ const moduleTitles = {
   'signal-model': 'On-device explainable model',
   'fault-challenge': 'Fault-injection challenge',
   training: 'Assessments & fault drills',
+  'electrical-tools': 'DC circuit, lighting & conduit tools',
   library: 'Datasheet library',
   review: 'Instructor review',
   profile: 'Offline profile'
