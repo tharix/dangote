@@ -354,17 +354,63 @@ def group_train_test_split(X, y, groups, seed=RANDOM_SEED, test_size=0.2):
     return train_idx, test_idx
 
 
+def generate_field_data_payload(seed: int = RANDOM_SEED, n_recordings_per_class: int = 4):
+    """Use the synthetic Generator to produce a valid recordings.json payload.
+
+    This lets the ml-service retrain on labelled data without requiring
+    real field recordings — the Generator acts as the AI data source.
+    """
+    gen = Generator(seed=seed)
+    rates = {channel: SAMPLING_RATES[channel] for channel in SENSOR_CHANNELS}
+    windows = {channel: int(SEGMENT_DURATION * SAMPLING_RATES[channel]) for channel in SENSOR_CHANNELS}
+    recordings = []
+    machine_count = max(2, (n_recordings_per_class + 1) // 2)
+    for label in FAULT_CLASSES:
+        for i in range(n_recordings_per_class):
+            machine_id = f"synth-motor-{i % machine_count + 1:02d}"
+            run_id = f"run-{i // machine_count + 1:03d}"
+            signals, _ = gen.generate_sample(label)
+            channels = {}
+            for channel in SENSOR_CHANNELS:
+                arr = np.asarray(signals[channel], dtype=float)
+                # Ensure at least one full window of samples
+                needed = windows[channel]
+                if arr.size < needed:
+                    arr = np.tile(arr, (needed // arr.size) + 1)[:needed]
+                channels[channel] = [round(float(v), 4) for v in arr[:needed]]
+            recordings.append({
+                "machine_id": machine_id,
+                "run_id": run_id,
+                "label": label,
+                "sampling_rates": {k: float(v) for k, v in rates.items()},
+                "channels": channels,
+            })
+    return {"recordings": recordings}
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description="Retrain the fault diagnosis model.")
     parser.add_argument("--data", help="Path to labelled field recordings JSON. Omit to retrain on synthetic data.")
     parser.add_argument("--check-data", help="Validate a labelled field dataset and print a JSON summary without training.")
     parser.add_argument("--make-template", metavar="PATH", help="Write a minimal valid recordings.json template with placeholder sine-wave channels to PATH.")
+    parser.add_argument("--generate-data", metavar="PATH", help="Generate a synthetic labelled recordings.json (AI data source) at PATH, then validate it.")
     parser.add_argument("--seed", type=int, default=RANDOM_SEED)
     args = parser.parse_args(argv)
     if args.make_template:
         with open(args.make_template, "w", encoding="utf-8") as fh:
             json.dump(build_template_payload(), fh)
         print(f"Wrote template to {args.make_template}. Replace every channel array with real recordings, then run --check-data {args.make_template}.")
+        return
+    if args.generate_data:
+        payload = generate_field_data_payload(seed=args.seed)
+        with open(args.generate_data, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh)
+        try:
+            summary = summarize_field_dataset(args.generate_data)
+        except (OSError, ValueError, json.JSONDecodeError) as error:
+            raise SystemExit(f"error: generated data failed validation: {error}") from error
+        print(f"Generated synthetic labelled dataset at {args.generate_data}.")
+        print(json.dumps(summary, indent=2))
         return
     if args.check_data:
         try:
